@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 /**
- * 安全消息处理器 - 负责消息的加密和解密
+ * Secure Message Handler — responsible for encrypting and decrypting messages.
  */
 public class SecureMessageHandler {
     
@@ -21,7 +21,7 @@ public class SecureMessageHandler {
     }
     
     /**
-     * 安全消息包装类
+     * Secure message wrapper.
      */
     public static class SecureMessage {
         private final String senderId;
@@ -45,7 +45,7 @@ public class SecureMessageHandler {
         public String getMessageId() { return messageId; }
         
         /**
-         * 转换为传输格式
+         * Convert to transport format.
          */
         public String toTransportFormat() {
             return String.join(":", 
@@ -58,12 +58,12 @@ public class SecureMessageHandler {
         }
         
         /**
-         * 从传输格式创建SecureMessage
+         * Create SecureMessage from transport format.
          */
         public static SecureMessage fromTransportFormat(String transportData) {
             String[] parts = transportData.split(":", 5);
             if (parts.length != 5) {
-                throw new IllegalArgumentException("无效的安全消息格式");
+                throw new IllegalArgumentException("Invalid secure message format");
             }
             
             return new SecureMessage(
@@ -79,138 +79,138 @@ public class SecureMessageHandler {
 
     
     /**
-     * 加密消息
+     * Encrypt a message.
      */
     public SecureMessage encryptMessage(String content, String targetNodeId) throws Exception {
-        // 获取会话密钥
+        // Fetch the session key
         SecretKey sessionKey = keyManager.getSessionKey(targetNodeId);
         if (sessionKey == null) {
-            throw new IllegalStateException("未找到与节点 " + targetNodeId + " 的会话密钥");
+            throw new IllegalStateException("No session key found with node " + targetNodeId);
         }
         
-        // 创建消息元数据
+        // Create message metadata
         long timestamp = System.currentTimeMillis();
         String messageId = generateMessageId();
         String senderId = keyManager.getNodeId();
         
-        // 构造完整消息内容（包含元数据）
+        // Build full message payload (content + metadata)
         String fullContent = createFullMessageContent(content, timestamp, messageId);
         
-        // 使用AES加密消息内容
+        // Encrypt the message content with AES
         CryptoService.EncryptionResult encryptionResult = cryptoService.encryptWithAES(fullContent, sessionKey);
         String encryptedContent = encryptionResult.toBase64String();
         
-        // 创建数字签名
+        // Create a digital signature
         byte[] contentBytes = fullContent.getBytes(StandardCharsets.UTF_8);
         byte[] signatureBytes = cryptoService.sign(contentBytes, keyManager.getNodePrivateKey());
         String signature = Base64.getEncoder().encodeToString(signatureBytes);
         
-        System.out.println("[安全消息] 加密消息发送给: " + targetNodeId);
+        System.out.println("[SecureMsg] Encrypting message to: " + targetNodeId);
         
         return new SecureMessage(senderId, encryptedContent, signature, timestamp, messageId);
     }
     
     /**
-     * 解密消息（从Message对象）
+     * Decrypt a message (from a Message object).
      */
     public Message decryptMessage(Message message, String senderNodeId) throws Exception {
         if (!message.isSecureMessage()) {
-            throw new IllegalArgumentException("不是安全消息");
+            throw new IllegalArgumentException("Not a secure message");
         }
         
-        // 解析安全消息内容
+        // Parse secure message payload
         SecureMessage secureMessage = SecureMessage.fromTransportFormat(message.getContent());
         
-        // 解密消息内容
+        // Decrypt
         String decryptedContent = decryptMessage(secureMessage);
         
-        // 创建解密后的消息
+        // Build decrypted Message
         return new Message(message.getType(), senderNodeId, decryptedContent, message.getTargetId());
     }
     
     /**
-     * 解密消息
+     * Decrypt a secure message.
      */
     public String decryptMessage(SecureMessage secureMessage) throws Exception {
         String senderId = secureMessage.getSenderId();
         
-        // 获取会话密钥
+        // Fetch the session key
         SecretKey sessionKey = keyManager.getSessionKey(senderId);
         if (sessionKey == null) {
-            throw new IllegalStateException("未找到与节点 " + senderId + " 的会话密钥");
+            throw new IllegalStateException("No session key found with node " + senderId);
         }
         
-        // 解密消息内容
+        // Decrypt content
         CryptoService.EncryptionResult encryptionResult = 
             CryptoService.EncryptionResult.fromBase64String(secureMessage.getEncryptedContent());
         String fullContent = cryptoService.decryptWithAES(encryptionResult, sessionKey);
         
-        // 验证数字签名
+        // Verify signature
         byte[] contentBytes = fullContent.getBytes(StandardCharsets.UTF_8);
         byte[] signatureBytes = Base64.getDecoder().decode(secureMessage.getSignature());
         
-        // 获取发送者公钥
+        // Get sender public key
         java.security.PublicKey senderPublicKey = keyManager.getPublicKey(senderId);
         if (senderPublicKey == null) {
-            throw new IllegalStateException("未找到发送者 " + senderId + " 的公钥");
+            throw new IllegalStateException("Public key for sender " + senderId + " not found");
         }
         
-        // 验证签名
+        // Verify
         boolean signatureValid = cryptoService.verifySignature(contentBytes, signatureBytes, senderPublicKey);
         if (!signatureValid) {
-            throw new SecurityException("消息签名验证失败");
+            throw new SecurityException("Message signature verification failed");
         }
         
-        // 解析消息内容
+        // Parse actual content
         String actualContent = parseMessageContent(fullContent, secureMessage.getTimestamp(), secureMessage.getMessageId());
         
-        System.out.println("[安全消息] 成功解密来自 " + senderId + " 的消息");
+        System.out.println("[SecureMsg] Successfully decrypted message from " + senderId);
         
         return actualContent;
     }
     
     /**
-     * 加密群聊消息
+     * Encrypt a group-chat message.
      */
     public Message encryptGroupMessage(String content, String groupId) throws Exception {
-        // 为群聊消息创建特殊格式
+        // Build special format for group messages
         long timestamp = System.currentTimeMillis();
         String messageId = generateMessageId();
         String senderId = keyManager.getNodeId();
         
-        // 群聊消息使用发送者的私钥签名，但不加密内容（因为需要广播）
-        // 在实际应用中，可以为群聊实现群密钥机制
+        // Group chat: sign with sender's private key, but do not encrypt content (broadcast).
+        // In production, you might use a group key mechanism instead.
         String fullContent = createFullMessageContent(content, timestamp, messageId);
         
-        // 创建数字签名
+        // Create signature
         byte[] contentBytes = fullContent.getBytes(StandardCharsets.UTF_8);
         byte[] signatureBytes = cryptoService.sign(contentBytes, keyManager.getNodePrivateKey());
         String signature = Base64.getEncoder().encodeToString(signatureBytes);
         
-        // 创建安全群聊消息格式
+        // Build secure group message format
         String secureContent = "SECURE_GROUP:" + senderId + ":" + 
                               Base64.getEncoder().encodeToString(fullContent.getBytes(StandardCharsets.UTF_8)) + 
                               ":" + signature + ":" + timestamp + ":" + messageId;
         
-        System.out.println("[安全消息] 创建安全群聊消息");
+        System.out.println("[SecureMsg] Creating secure group message");
         
         return new Message(Message.Type.CHAT, senderId, secureContent);
     }
     
     /**
-     * 解密群聊消息
+     * Decrypt a group-chat message.
      */
     public String decryptGroupMessage(Message message) throws Exception {
         String content = message.getContent();
         
         if (!content.startsWith("SECURE_GROUP:")) {
-            // 非安全群聊消息，直接返回
+            // Not a secure group message; return as-is
             return content;
         }
         
         String[] parts = content.split(":", 6);
         if (parts.length != 6) {
-            throw new IllegalArgumentException("无效的安全群聊消息格式");
+            throw new IllegalArgumentException("Invalid secure group message format");
         }
         
         String senderId = parts[1];
@@ -219,33 +219,33 @@ public class SecureMessageHandler {
         long timestamp = Long.parseLong(parts[4]);
         String messageId = parts[5];
         
-        // 解码消息内容
+        // Decode payload
         byte[] contentBytes = Base64.getDecoder().decode(encodedContent);
         String fullContent = new String(contentBytes, StandardCharsets.UTF_8);
         
-        // 验证数字签名
+        // Verify signature
         byte[] signatureBytes = Base64.getDecoder().decode(signature);
         java.security.PublicKey senderPublicKey = keyManager.getPublicKey(senderId);
         
         if (senderPublicKey == null) {
-            throw new IllegalStateException("未找到发送者 " + senderId + " 的公钥");
+            throw new IllegalStateException("Public key for sender " + senderId + " not found");
         }
         
         boolean signatureValid = cryptoService.verifySignature(contentBytes, signatureBytes, senderPublicKey);
         if (!signatureValid) {
-            throw new SecurityException("群聊消息签名验证失败");
+            throw new SecurityException("Group message signature verification failed");
         }
         
-        // 解析消息内容
+        // Parse actual content
         String actualContent = parseMessageContent(fullContent, timestamp, messageId);
         
-        System.out.println("[安全消息] 成功验证来自 " + senderId + " 的群聊消息");
+        System.out.println("[SecureMsg] Successfully verified group message from " + senderId);
         
         return actualContent;
     }
     
     /**
-     * 创建完整消息内容（包含元数据）
+     * Build the full message content (with metadata).
      */
     private String createFullMessageContent(String content, long timestamp, String messageId) {
         return String.join("|", 
@@ -257,12 +257,12 @@ public class SecureMessageHandler {
     }
     
     /**
-     * 解析消息内容
+     * Parse the message content.
      */
     private String parseMessageContent(String fullContent, long expectedTimestamp, String expectedMessageId) {
         String[] parts = fullContent.split("\\|", 4);
         if (parts.length != 4) {
-            throw new IllegalArgumentException("无效的消息内容格式");
+            throw new IllegalArgumentException("Invalid message payload format");
         }
         
         String content = parts[0];
@@ -270,22 +270,22 @@ public class SecureMessageHandler {
         String messageId = parts[2];
         String senderId = parts[3];
         
-        // 验证时间戳（防止重放攻击）
+        // Validate timestamp (replay protection)
         long currentTime = System.currentTimeMillis();
-        if (Math.abs(currentTime - timestamp) > 300000) { // 5分钟容差
-            throw new SecurityException("消息时间戳无效，可能是重放攻击");
+        if (Math.abs(currentTime - timestamp) > 300000) { // 5 minutes tolerance
+            throw new SecurityException("Invalid message timestamp (possible replay attack)");
         }
         
-        // 验证消息ID
+        // Validate message ID
         if (!messageId.equals(expectedMessageId)) {
-            throw new SecurityException("消息ID不匹配");
+            throw new SecurityException("Message ID mismatch");
         }
         
         return content;
     }
     
     /**
-     * 生成唯一消息ID
+     * Generate a unique message ID.
      */
     private String generateMessageId() {
         try {
@@ -294,27 +294,27 @@ public class SecureMessageHandler {
             String combined = timestamp + ":" + Base64.getEncoder().encodeToString(randomBytes);
             return cryptoService.hashString(combined).substring(0, 16);
         } catch (Exception e) {
-            // 降级方案
+            // Fallback
             return String.valueOf(System.currentTimeMillis()) + "_" + 
                    String.valueOf(System.nanoTime()).substring(8);
         }
     }
     
     /**
-     * 验证消息完整性
+     * Verify message integrity.
      */
     public boolean verifyMessageIntegrity(SecureMessage secureMessage) {
         try {
             decryptMessage(secureMessage);
             return true;
         } catch (Exception e) {
-            System.err.println("[安全消息] 消息完整性验证失败: " + e.getMessage());
+            System.err.println("[SecureMsg] Message integrity verification failed: " + e.getMessage());
             return false;
         }
     }
     
     /**
-     * 检查是否可以发送安全消息
+     * Check if we can send a secure message.
      */
     public boolean canSendSecureMessage(String targetNodeId) {
         return keyManager.getSessionKey(targetNodeId) != null && 
@@ -322,7 +322,7 @@ public class SecureMessageHandler {
     }
     
     /**
-     * 检查是否可以接收安全消息
+     * Check if we can receive a secure message.
      */
     public boolean canReceiveSecureMessage(String senderNodeId) {
         return keyManager.getSessionKey(senderNodeId) != null && 
@@ -330,62 +330,62 @@ public class SecureMessageHandler {
     }
     
     /**
-     * 获取消息加密状态信息
+     * Get encryption status for a node.
      */
     public String getEncryptionStatus(String nodeId) {
         boolean hasSessionKey = keyManager.getSessionKey(nodeId) != null;
         boolean hasPublicKey = keyManager.getPublicKey(nodeId) != null;
         
         if (hasSessionKey && hasPublicKey) {
-            return "完全加密";
+            return "Fully Encrypted";
         } else if (hasPublicKey) {
-            return "需要密钥交换";
+            return "Key Exchange Required";
         } else {
-            return "未加密";
+            return "Unencrypted";
         }
     }
     
     /**
-     * 启动密钥交换
+     * Initiate a key exchange.
      */
     public boolean initiateKeyExchange(String targetNodeId) {
         try {
-            // 检查是否有目标节点的公钥
+            // Check whether the target node's public key is known
             if (!keyManager.hasPublicKey(targetNodeId)) {
-                System.err.println("[密钥交换] 缺少节点公钥: " + targetNodeId);
+                System.err.println("[KeyX] Missing public key for node: " + targetNodeId);
                 return false;
             }
             
-            // 生成会话密钥
+            // Generate a session key
             SecretKey sessionKey = keyManager.generateSessionKey();
             
-            // 存储会话密钥
+            // Store the session key
             keyManager.storeSessionKey(targetNodeId, sessionKey);
             
-            System.out.println("[密钥交换] 成功与节点 " + targetNodeId + " 建立会话密钥");
+            System.out.println("[KeyX] Successfully established a session key with node " + targetNodeId);
             return true;
             
         } catch (Exception e) {
-            System.err.println("[密钥交换] 失败: " + e.getMessage());
+            System.err.println("[KeyX] Failed: " + e.getMessage());
             return false;
         }
     }
     
     /**
-     * 加密消息（从Message对象）
+     * Encrypt a message (from a Message object).
      */
     public Message encryptMessage(Message message, String targetNodeId) {
         try {
-            // 检查是否可以发送安全消息
+            // Check if we can send a secure message
             if (!canSendSecureMessage(targetNodeId)) {
-                System.err.println("[安全消息] 无法向 " + targetNodeId + " 发送安全消息");
+                System.err.println("[SecureMsg] Cannot send secure message to " + targetNodeId);
                 return null;
             }
             
-            // 加密消息内容
+            // Encrypt message content
             SecureMessage secureMessage = encryptMessage(message.getContent(), targetNodeId);
             
-            // 创建安全消息
+            // Build secure Message
             Message encryptedMessage = new Message(
                 Message.Type.SECURE_MESSAGE,
                 message.getSenderId(),
@@ -396,7 +396,7 @@ public class SecureMessageHandler {
             return encryptedMessage;
             
         } catch (Exception e) {
-            System.err.println("[安全消息] 加密失败: " + e.getMessage());
+            System.err.println("[SecureMsg] Encryption failed: " + e.getMessage());
             return null;
         }
     }

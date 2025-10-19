@@ -17,28 +17,28 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * P2P聊天网络中的节点类 (已更新为支持Kademlia风格的路由)
+ * Node class in the P2P chat network (updated to support Kademlia-style routing).
  */
 public class Node {
-    // --- Kademlia 常量 ---
-    public static final int K_VALUE = 20; // 每个K-桶的大小
-    private static final int ID_LENGTH = 256; // 节点ID的位数 (SHA-256)
+    // --- Kademlia constants ---
+    public static final int K_VALUE = 20;      // Size of each k-bucket
+    private static final int ID_LENGTH = 256;  // Bit length of node ID (SHA-256)
 
-    // --- 节点核心属性 ---
+    // --- Core node properties ---
     private final int port;
     private final BigInteger nodeId;
     private ServerSocket serverSocket;
     private boolean running = false;
 
-    // --- Kademlia 路由表 ---
+    // --- Kademlia routing table ---
     private final List<Map<BigInteger, NodeInfo>> routingTable;
 
-    // --- 连接和状态管理 ---
+    // --- Connections and state management ---
     private final Map<String, PeerConnection> connections = new ConcurrentHashMap<>();
-    private final List<String> bootstrapPeers = new CopyOnWriteArrayList<>(); // 引导节点列表
+    private final List<String> bootstrapPeers = new CopyOnWriteArrayList<>(); // Bootstrap peers
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 
-    // --- 服务组件 ---
+    // --- Service components ---
     private MessageRouter messageRouter;
     private FileTransferService fileTransferService;
     private SecurityManager securityManager;
@@ -83,11 +83,11 @@ public class Node {
         try {
             this.securityManager = new SecurityManager(nodeId.toString(16), port);
         } catch (Exception e) {
-            System.err.println("安全管理器初始化失败: " + e.getMessage());
+            System.err.println("Failed to initialize SecurityManager: " + e.getMessage());
             this.securityManager = null;
         }
 
-        System.out.println("节点创建完成，ID: " + nodeId.toString(16).substring(0, 12) + "..., 端口: " + port);
+        System.out.println("Node created, ID: " + nodeId.toString(16).substring(0, 12) + "..., port: " + port);
     }
 
     private BigInteger generateNodeId() {
@@ -97,7 +97,7 @@ public class Node {
             byte[] hash = md.digest(randomData.getBytes());
             return new BigInteger(1, hash);
         } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("无法生成节点ID", e);
+            throw new RuntimeException("Unable to generate node ID", e);
         }
     }
 
@@ -115,7 +115,7 @@ public class Node {
         try {
             serverSocket = new ServerSocket(port);
             running = true;
-            System.out.println("节点 " + getNodeIdString().substring(0, 8) + " 启动成功，监听端口: " + port);
+            System.out.println("Node " + getNodeIdString().substring(0, 8) + " started, listening on port: " + port);
 
             new Thread(this::acceptConnections).start();
             startMaintenanceTasks();
@@ -128,7 +128,7 @@ public class Node {
             bootstrap();
 
         } catch (Exception e) {
-            System.err.println("无法启动节点: " + e.getMessage());
+            System.err.println("Unable to start node: " + e.getMessage());
         }
     }
 
@@ -143,7 +143,7 @@ public class Node {
                 connection.close();
             }
             connections.clear();
-            System.out.println("节点 " + getNodeIdString().substring(0, 8) + " 已停止");
+            System.out.println("Node " + getNodeIdString().substring(0, 8) + " stopped");
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -157,11 +157,11 @@ public class Node {
 
     private void bootstrap() {
         scheduler.schedule(() -> {
-            System.out.println("开始引导过程...");
+            System.out.println("Starting bootstrap process...");
             for (String peerAddress : bootstrapPeers) {
                 connectToPeer(peerAddress);
             }
-            // 发起对自己的FIND_NODE请求，以填充邻近的K-桶
+            // Issue a FIND_NODE for our own ID to populate nearby k-buckets
             lookupNodes(this.nodeId);
         }, 1, TimeUnit.SECONDS);
     }
@@ -180,14 +180,14 @@ public class Node {
             connections.put(address, connection);
 
             new Thread(() -> handlePeerConnection(connection)).start();
-            System.out.println("成功连接到节点: " + address);
+            System.out.println("Connected to node: " + address);
 
             Message helloMessage = new Message(Message.Type.HELLO, getNodeIdString(), getAddress());
             connection.sendMessage(helloMessage.serialize());
 
             return true;
         } catch (Exception e) {
-            System.err.println("连接到节点 " + address + " 失败: " + e.getMessage());
+            System.err.println("Failed to connect to node " + address + ": " + e.getMessage());
             connections.remove(address);
             return false;
         }
@@ -202,7 +202,7 @@ public class Node {
                 connections.put(remoteAddress, connection);
                 new Thread(() -> handlePeerConnection(connection)).start();
             } catch (IOException e) {
-                if (running) System.err.println("接受连接时发生错误: " + e.getMessage());
+                if (running) System.err.println("Error while accepting connection: " + e.getMessage());
             }
         }
     }
@@ -215,21 +215,21 @@ public class Node {
                     Message message = Message.deserialize(line);
                     messageRouter.handleMessage(connection, message);
                 } catch (IllegalArgumentException e) {
-                    System.err.println("收到无效消息格式: " + line);
+                    System.err.println("Received invalid message format: " + line);
                 }
             }
         } catch (IOException e) {
-            // 连接断开
+            // Connection closed
         } finally {
-            System.out.println("与节点 " + connection.getAddress() + " 的连接断开");
+            System.out.println("Disconnected from node " + connection.getAddress());
             connections.remove(connection.getAddress());
             
-            // 通知GUI成员离开
+            // Notify GUI that a member left
             if (connection.getRemoteNodeId() != null && messageRouter.getMessageListener() != null) {
                 messageRouter.getMessageListener().onMemberLeft(connection.getRemoteNodeId());
             }
             
-            // 注意：不在这里从路由表移除节点，而是通过PING失败来确认节点下线
+            // Note: do not remove from routing table here; rely on PING failure to confirm offline
         }
     }
 
@@ -244,7 +244,7 @@ public class Node {
         } else if (bucket.size() < K_VALUE) {
             bucket.put(nodeInfo.getNodeId(), nodeInfo);
         } else {
-            // 桶已满，尝试PING最旧的节点
+            // Bucket is full, try to PING the oldest entry
             NodeInfo oldestNode = bucket.values().stream().min(Comparator.comparingLong(NodeInfo::getLastSeen)).orElse(null);
             if (oldestNode != null) {
                 sendPing(oldestNode, (isAlive) -> {
@@ -258,7 +258,7 @@ public class Node {
     }
 
     public void lookupNodes(BigInteger targetId) {
-        System.out.println("开始为目标 " + targetId.toString(16).substring(0, 8) + " 查找节点...");
+        System.out.println("Looking up nodes for target " + targetId.toString(16).substring(0, 8) + "...");
         List<NodeInfo> closest = findClosestNodes(targetId, K_VALUE);
         for (NodeInfo info : closest) {
             PeerConnection conn = getOrCreateConnection(info);
@@ -270,30 +270,30 @@ public class Node {
     }
 
     private void startMaintenanceTasks() {
-        // 定期PING路由表中的节点以检查其健康状况
+        // Periodically PING nodes in the routing table to check their health
         scheduler.scheduleAtFixedRate(() -> {
-            System.out.println("执行路由表维护任务...");
+            System.out.println("Running routing table maintenance...");
             for (Map<BigInteger, NodeInfo> bucket : routingTable) {
                 for (NodeInfo info : bucket.values()) {
                     sendPing(info, (isAlive) -> {
                         if (!isAlive) {
                             bucket.remove(info.getNodeId());
-                            System.out.println("节点 " + info.getNodeId().toString(16).substring(0, 8) + " 无响应，已从路由表移除");
+                            System.out.println("Node " + info.getNodeId().toString(16).substring(0, 8) + " unresponsive, removed from routing table");
                         }
                     });
                 }
             }
-        }, 1, 5, TimeUnit.MINUTES); // 每5分钟执行一次
+        }, 1, 5, TimeUnit.MINUTES); // Every 5 minutes
 
-        // 定期刷新K-桶，特别是那些很久没有变化的
+        // Periodically refresh k-buckets, especially those not updated for a long time
         scheduler.scheduleAtFixedRate(() -> {
-            System.out.println("执行K-桶刷新任务...");
+            System.out.println("Running k-bucket refresh...");
             for (int i = 0; i < ID_LENGTH; i++) {
-                // 对每个桶生成一个随机ID并发起查找
+                // Generate a random ID in each bucket and perform lookup
                 BigInteger randomIdInBucket = generateRandomIdInBucket(i);
                 lookupNodes(randomIdInBucket);
             }
-        }, 10, 15, TimeUnit.MINUTES); // 每15分钟执行一次
+        }, 10, 15, TimeUnit.MINUTES); // Every 15 minutes
     }
 
     private void sendPing(NodeInfo target, java.util.function.Consumer<Boolean> callback) {
@@ -301,9 +301,9 @@ public class Node {
         if (conn != null) {
             Message pingMsg = new Message(Message.Type.PING, getNodeIdString(), "ping", target.getNodeId().toString(16));
             conn.sendMessage(pingMsg.serialize());
-            // 简单实现：假设如果在一定时间内没有收到PONG，则认为节点离线
-            // 一个更健壮的实现需要一个回调管理器
-            scheduler.schedule(() -> callback.accept(false), 5, TimeUnit.SECONDS); // 5秒超时
+            // Simple implementation: assume offline if no PONG within timeout.
+            // A more robust implementation would need a callback/correlation manager.
+            scheduler.schedule(() -> callback.accept(false), 5, TimeUnit.SECONDS); // 5-second timeout
         } else {
             callback.accept(false);
         }
@@ -326,14 +326,14 @@ public class Node {
         return this.nodeId.xor(base.or(randomComponent));
     }
 
-    // --- 原有功能 (适配后) ---
+    // --- Original features (adapted) ---
     public void sendChatMessage(String message) {
         Message chatMessage = new Message(Message.Type.CHAT, getNodeIdString(), message);
         messageRouter.broadcastMessage(chatMessage);
     }
 
     public void sendPrivateMessage(String targetNodeId, String message) {
-        System.out.println("发送私聊消息: " + getDisplayName() + " -> " + targetNodeId.substring(0, 8) + "...: " + message);
+        System.out.println("Send private message: " + getDisplayName() + " -> " + targetNodeId.substring(0, 8) + "...: " + message);
         Message privateMessage = new Message(Message.Type.PRIVATE_CHAT, getNodeIdString(), message, targetNodeId);
         messageRouter.handleMessage(null, privateMessage);
     }
@@ -351,14 +351,14 @@ public class Node {
     }
 
     /**
-     * 获取用户友好的显示名称
+     * Get a user-friendly display name.
      */
     public String getDisplayName() {
         return "Node_" + port;
     }
 
     /**
-     * 获取简短的节点ID（用于日志显示）
+     * Get a short node ID (for logs).
      */
     public String getShortNodeId() {
         return nodeId.toString(16).substring(0, 8);
@@ -386,7 +386,7 @@ public class Node {
     public SecurityManager getSecurityManager() { return securityManager; }
     public boolean isSecurityEnabled() { return securityManager != null && securityManager.isSecurityEnabled(); }
     
-    // 兼容性方法 - 为了保持与旧代码的兼容性
+    // Compatibility methods - keep compatibility with older code
     public void addKnownPeer(String peerAddress) {
         bootstrapPeers.add(peerAddress);
         connectToPeer(peerAddress);
@@ -422,4 +422,3 @@ public class Node {
         return addresses;
     }
 }
-

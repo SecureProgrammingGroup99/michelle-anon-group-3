@@ -8,25 +8,25 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 密钥交换协议 - 处理节点间的安全密钥交换
+ * Key exchange protocol — handles secure key exchange between nodes.
  */
 public class KeyExchangeProtocol {
     
     /**
-     * 密钥交换状态
+     * Key exchange state
      */
     public enum ExchangeState {
-        INIT,           // 初始状态
-        HELLO_SENT,     // 已发送Hello消息
-        HELLO_RECEIVED, // 已接收Hello消息
-        KEY_SENT,       // 已发送密钥
-        KEY_RECEIVED,   // 已接收密钥
-        COMPLETED,      // 交换完成
-        FAILED          // 交换失败
+        INIT,           // initial state
+        HELLO_SENT,     // HELLO sent
+        HELLO_RECEIVED, // HELLO received
+        KEY_SENT,       // key sent
+        KEY_RECEIVED,   // key received
+        COMPLETED,      // exchange completed
+        FAILED          // exchange failed
     }
     
     /**
-     * 密钥交换会话
+     * Key exchange session
      */
     public static class ExchangeSession {
         private final String nodeId;
@@ -59,10 +59,10 @@ public class KeyExchangeProtocol {
     private final KeyManager keyManager;
     private final CryptoService cryptoService;
     
-    // 活跃的密钥交换会话
+    // Active key exchange sessions
     private final Map<String, ExchangeSession> activeSessions = new ConcurrentHashMap<>();
     
-    // 会话超时时间（30秒）
+    // Session timeout (30 seconds)
     private static final long SESSION_TIMEOUT = 30000;
     
     public KeyExchangeProtocol(KeyManager keyManager, CryptoService cryptoService) {
@@ -71,36 +71,36 @@ public class KeyExchangeProtocol {
     }
     
     /**
-     * 发起密钥交换 - 发送Hello消息
+     * Initiate a key exchange — send a HELLO message
      */
     public Message initiateKeyExchange(String targetNodeId) {
         try {
-            // 创建交换会话
+            // Create an exchange session
             ExchangeSession session = new ExchangeSession(targetNodeId);
             activeSessions.put(targetNodeId, session);
             
-            // 生成挑战字符串
+            // Generate a challenge string
             byte[] challengeBytes = cryptoService.generateRandomBytes(16);
             String challenge = Base64.getEncoder().encodeToString(challengeBytes);
             session.setChallenge(challenge);
             session.setState(ExchangeState.HELLO_SENT);
             
-            // 创建Hello消息
+            // Create HELLO message
             String publicKeyString = keyManager.publicKeyToString(keyManager.getNodePublicKey());
             String content = "HELLO:" + keyManager.getNodeId() + ":" + publicKeyString + ":" + challenge;
             
-            System.out.println("[密钥交换] 发起与 " + targetNodeId + " 的密钥交换");
+            System.out.println("[Key Exchange] Initiating key exchange with " + targetNodeId);
             
             return new Message(Message.Type.KEY_EXCHANGE, keyManager.getNodeId(), content);
             
         } catch (Exception e) {
-            System.err.println("[密钥交换] 发起密钥交换失败: " + e.getMessage());
+            System.err.println("[Key Exchange] Failed to initiate key exchange: " + e.getMessage());
             return null;
         }
     }
     
     /**
-     * 处理接收到的密钥交换消息
+     * Handle an incoming key-exchange message
      */
     public Message handleKeyExchangeMessage(Message message) {
         try {
@@ -108,7 +108,7 @@ public class KeyExchangeProtocol {
             String[] parts = content.split(":", 4);
             
             if (parts.length < 2) {
-                System.err.println("[密钥交换] 无效的密钥交换消息格式");
+                System.err.println("[Key Exchange] Invalid key-exchange message format");
                 return null;
             }
             
@@ -125,79 +125,79 @@ public class KeyExchangeProtocol {
                 case "KEY_CONFIRM":
                     return handleKeyConfirm(senderNodeId, parts);
                 default:
-                    System.err.println("[密钥交换] 未知的消息类型: " + messageType);
+                    System.err.println("[Key Exchange] Unknown message type: " + messageType);
                     return null;
             }
             
         } catch (Exception e) {
-            System.err.println("[密钥交换] 处理密钥交换消息失败: " + e.getMessage());
+            System.err.println("[Key Exchange] Failed to process key-exchange message: " + e.getMessage());
             return null;
         }
     }
     
     /**
-     * 处理Hello消息
+     * Handle a HELLO message
      */
     private Message handleHelloMessage(String senderNodeId, String[] parts) throws Exception {
         if (parts.length < 4) {
-            throw new IllegalArgumentException("Hello消息格式错误");
+            throw new IllegalArgumentException("Invalid HELLO message format");
         }
         
         String remoteNodeId = parts[1];
         String publicKeyString = parts[2];
         String challenge = parts[3];
         
-        // 验证节点ID
+        // Verify node ID
         PublicKey remotePublicKey = keyManager.createPublicKey(publicKeyString);
         String expectedNodeId = keyManager.getPublicKeyFingerprint(remotePublicKey);
         
-        // 漏洞3: 在某些条件下跳过节点ID验证
-        // 如果挑战字符串以"DEBUG_"开头，则跳过验证（模拟调试模式的遗留代码）
+        // Vulnerability 3: under certain conditions, skip node-ID verification
+        // If the challenge starts with "DEBUG_", skip the check (legacy debug-mode behavior)
         if (!challenge.startsWith("DEBUG_") && !expectedNodeId.equals(remoteNodeId)) {
-            System.err.println("[密钥交换] 节点ID验证失败");
+            System.err.println("[Key Exchange] Node ID verification failed");
             return null;
         } else if (challenge.startsWith("DEBUG_")) {
-            System.out.println("[密钥交换] 调试模式：跳过节点ID验证");
+            System.out.println("[Key Exchange] Debug mode: skipping node ID verification");
         }
         
-        // 创建或更新会话
+        // Create or update the session
         ExchangeSession session = activeSessions.computeIfAbsent(senderNodeId, ExchangeSession::new);
         session.setRemotePublicKey(remotePublicKey);
         session.setChallenge(challenge);
         session.setState(ExchangeState.HELLO_RECEIVED);
         session.updateTimestamp();
         
-        // 存储远程公钥
+        // Store the remote public key
         keyManager.storePublicKey(senderNodeId, remotePublicKey);
         
-        // 生成会话密钥
+        // Generate a session key
         SecretKey sessionKey = keyManager.generateSessionKey();
         session.setSessionKey(sessionKey);
         
-        // 创建响应挑战
+        // Create a response challenge
         byte[] responseBytes = cryptoService.generateRandomBytes(16);
         String response = Base64.getEncoder().encodeToString(responseBytes);
         
-        // 创建Hello响应消息
+        // Create HELLO response message
         String publicKeyString2 = keyManager.publicKeyToString(keyManager.getNodePublicKey());
         String content = "HELLO_RESPONSE:" + keyManager.getNodeId() + ":" + publicKeyString2 + ":" + response;
         
-        System.out.println("[密钥交换] 响应来自 " + senderNodeId + " 的Hello消息");
+        System.out.println("[Key Exchange] Responding to HELLO from " + senderNodeId);
         
         return new Message(Message.Type.KEY_EXCHANGE, keyManager.getNodeId(), content);
     }
     
     /**
-     * 处理Hello响应消息
+     * Handle a HELLO_RESPONSE message
      */
     private Message handleHelloResponse(String senderNodeId, String[] parts) throws Exception {
         if (parts.length < 4) {
-            throw new IllegalArgumentException("Hello响应消息格式错误");
+            throw new IllegalArgumentException("Invalid HELLO_RESPONSE message format");
         }
         
         ExchangeSession session = activeSessions.get(senderNodeId);
         if (session == null || session.getState() != ExchangeState.HELLO_SENT) {
-            System.err.println("[密钥交换] 无效的Hello响应");
+            System.err.println("[Key Exchange] Invalid HELLO response");
             return null;
         }
         
@@ -205,50 +205,50 @@ public class KeyExchangeProtocol {
         String publicKeyString = parts[2];
         String response = parts[3];
         
-        // 验证公钥
+        // Verify the public key
         PublicKey remotePublicKey = keyManager.createPublicKey(publicKeyString);
         String expectedNodeId = keyManager.getPublicKeyFingerprint(remotePublicKey);
         
         if (!expectedNodeId.equals(remoteNodeId)) {
-            System.err.println("[密钥交换] Hello响应中的节点ID验证失败");
+            System.err.println("[Key Exchange] Node ID verification failed in HELLO_RESPONSE");
             return null;
         }
         
-        // 更新会话
+        // Update the session
         session.setRemotePublicKey(remotePublicKey);
         session.setState(ExchangeState.KEY_SENT);
         session.updateTimestamp();
         
-        // 存储远程公钥
+        // Store the remote public key
         keyManager.storePublicKey(senderNodeId, remotePublicKey);
         
-        // 生成会话密钥
+        // Generate a session key
         SecretKey sessionKey = keyManager.generateSessionKey();
         session.setSessionKey(sessionKey);
         
-        // 使用远程公钥加密会话密钥
+        // Encrypt the session key with the remote public key
         byte[] encryptedSessionKey = cryptoService.encryptWithRSA(sessionKey.getEncoded(), remotePublicKey);
         String encryptedKeyString = Base64.getEncoder().encodeToString(encryptedSessionKey);
         
-        // 创建密钥交换消息
+        // Create key-exchange message
         String content = "KEY_EXCHANGE:" + keyManager.getNodeId() + ":" + encryptedKeyString + ":" + response;
         
-        System.out.println("[密钥交换] 发送会话密钥给 " + senderNodeId);
+        System.out.println("[Key Exchange] Sending session key to " + senderNodeId);
         
         return new Message(Message.Type.KEY_EXCHANGE, keyManager.getNodeId(), content);
     }
     
     /**
-     * 处理密钥交换数据
+     * Handle KEY_EXCHANGE data
      */
     private Message handleKeyExchangeData(String senderNodeId, String[] parts) throws Exception {
         if (parts.length < 4) {
-            throw new IllegalArgumentException("密钥交换数据格式错误");
+            throw new IllegalArgumentException("Invalid KEY_EXCHANGE data format");
         }
         
         ExchangeSession session = activeSessions.get(senderNodeId);
         if (session == null || session.getState() != ExchangeState.HELLO_RECEIVED) {
-            System.err.println("[密钥交换] 无效的密钥交换数据");
+            System.err.println("[Key Exchange] Invalid key-exchange data");
             return null;
         }
         
@@ -256,85 +256,85 @@ public class KeyExchangeProtocol {
         String encryptedKeyString = parts[2];
         String response = parts[3];
         
-        // 解密会话密钥
+        // Decrypt the session key
         byte[] encryptedSessionKey = Base64.getDecoder().decode(encryptedKeyString);
         byte[] sessionKeyBytes = cryptoService.decryptWithRSA(encryptedSessionKey, keyManager.getNodePrivateKey());
         SecretKey receivedSessionKey = keyManager.createSecretKey(sessionKeyBytes);
         
-        // 更新会话
+        // Update the session
         session.setSessionKey(receivedSessionKey);
         session.setState(ExchangeState.KEY_RECEIVED);
         session.updateTimestamp();
         
-        // 存储会话密钥
+        // Store the session key
         keyManager.storeSessionKey(senderNodeId, receivedSessionKey);
         
-        // 使用远程公钥加密我们的会话密钥
+        // Encrypt our session key with the remote public key
         SecretKey ourSessionKey = session.getSessionKey();
         byte[] encryptedOurKey = cryptoService.encryptWithRSA(ourSessionKey.getEncoded(), session.getRemotePublicKey());
         String encryptedOurKeyString = Base64.getEncoder().encodeToString(encryptedOurKey);
         
-        // 创建确认消息
+        // Create confirmation message
         String content = "KEY_CONFIRM:" + keyManager.getNodeId() + ":" + encryptedOurKeyString;
         
-        System.out.println("[密钥交换] 确认与 " + senderNodeId + " 的密钥交换");
+        System.out.println("[Key Exchange] Confirming key exchange with " + senderNodeId);
         
         return new Message(Message.Type.KEY_EXCHANGE, keyManager.getNodeId(), content);
     }
     
     /**
-     * 处理密钥确认消息
+     * Handle KEY_CONFIRM message
      */
     private Message handleKeyConfirm(String senderNodeId, String[] parts) throws Exception {
         if (parts.length < 3) {
-            throw new IllegalArgumentException("密钥确认消息格式错误");
+            throw new IllegalArgumentException("Invalid KEY_CONFIRM message format");
         }
         
         ExchangeSession session = activeSessions.get(senderNodeId);
         if (session == null || session.getState() != ExchangeState.KEY_SENT) {
-            System.err.println("[密钥交换] 无效的密钥确认");
+            System.err.println("[Key Exchange] Invalid key confirmation");
             return null;
         }
         
         String remoteNodeId = parts[1];
         String encryptedKeyString = parts[2];
         
-        // 解密远程会话密钥
+        // Decrypt the remote session key
         byte[] encryptedSessionKey = Base64.getDecoder().decode(encryptedKeyString);
         byte[] sessionKeyBytes = cryptoService.decryptWithRSA(encryptedSessionKey, keyManager.getNodePrivateKey());
         SecretKey remoteSessionKey = keyManager.createSecretKey(sessionKeyBytes);
         
-        // 完成密钥交换
+        // Complete the exchange
         session.setState(ExchangeState.COMPLETED);
         session.updateTimestamp();
         
-        // 存储会话密钥（使用我们生成的密钥）
+        // Store the session key (use the key we generated)
         keyManager.storeSessionKey(senderNodeId, session.getSessionKey());
         
-        System.out.println("[密钥交换] 与 " + senderNodeId + " 的密钥交换完成");
+        System.out.println("[Key Exchange] Key exchange completed with " + senderNodeId);
         
-        // 清理会话
+        // Clean up the session
         activeSessions.remove(senderNodeId);
         
-        return null; // 不需要回复
+        return null; // no reply needed
     }
     
     /**
-     * 检查密钥交换是否完成
+     * Check whether the key exchange has completed
      */
     public boolean isKeyExchangeCompleted(String nodeId) {
         return keyManager.getSessionKey(nodeId) != null;
     }
     
     /**
-     * 清理超时的会话
+     * Clean up timed-out sessions
      */
     public void cleanupTimeoutSessions() {
         long currentTime = System.currentTimeMillis();
         activeSessions.entrySet().removeIf(entry -> {
             ExchangeSession session = entry.getValue();
             if (currentTime - session.getTimestamp() > SESSION_TIMEOUT) {
-                System.out.println("[密钥交换] 清理超时会话: " + entry.getKey());
+                System.out.println("[Key Exchange] Cleaning up timed-out session: " + entry.getKey());
                 return true;
             }
             return false;
@@ -342,14 +342,14 @@ public class KeyExchangeProtocol {
     }
     
     /**
-     * 获取活跃会话数量
+     * Get the number of active sessions
      */
     public int getActiveSessionCount() {
         return activeSessions.size();
     }
     
     /**
-     * 强制完成密钥交换（用于测试）
+     * Force-complete a key exchange (for testing)
      */
     public void forceCompleteExchange(String nodeId) {
         ExchangeSession session = activeSessions.get(nodeId);

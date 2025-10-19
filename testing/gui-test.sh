@@ -8,7 +8,7 @@ echo
 echo "Current directory: $(pwd)"
 echo
 
-# 检查JAR文件
+# Check JAR file
 if [ ! -f "../target/p2p-chat-1.0-SNAPSHOT.jar" ]; then
     echo "ERROR: JAR file not found!"
     echo "Expected: ../target/p2p-chat-1.0-SNAPSHOT.jar"
@@ -22,7 +22,7 @@ fi
 echo "JAR file found: ../target/p2p-chat-1.0-SNAPSHOT.jar"
 echo
 
-# 检查Java
+# Check Java
 if ! command -v java &> /dev/null; then
     echo "ERROR: Java not found!"
     echo "Please install Java"
@@ -34,7 +34,7 @@ fi
 echo "Java is available."
 echo
 
-# 询问要启动多少个GUI节点
+# Ask how many GUI nodes to start
 echo "How many GUI nodes do you want to start?"
 echo "1. Single node (port 8080)"
 echo "2. Two nodes (ports 8080, 8081)"

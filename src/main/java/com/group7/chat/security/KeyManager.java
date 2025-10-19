@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 密钥管理器 - 负责生成、存储和管理所有加密密钥
+ * Key Manager — responsible for generating, storing, and managing all cryptographic keys.
  */
 public class KeyManager {
     private static final String RSA_ALGORITHM = "RSA";
@@ -27,13 +27,13 @@ public class KeyManager {
     private static final String PRIVATE_KEY_FILE = "private_key.pem";
     private static final String PUBLIC_KEY_FILE = "public_key.pem";
     
-    // 节点的长期密钥对
+    // Long-term key pair for this node
     private KeyPair nodeKeyPair;
     
-    // 会话密钥缓存 - 存储与其他节点的会话密钥
+    // Session key cache — stores session keys shared with other nodes
     private final Map<String, SecretKey> sessionKeys = new ConcurrentHashMap<>();
     
-    // 公钥缓存 - 存储其他节点的公钥
+    // Public key cache — stores other nodes' public keys
     private final Map<String, PublicKey> publicKeyCache = new ConcurrentHashMap<>();
     
     private final SecureRandom secureRandom;
@@ -46,33 +46,33 @@ public class KeyManager {
     }
     
     /**
-     * 初始化节点密钥对
+     * Initialize the node's key pair.
      */
     private void initializeNodeKeys() {
         try {
-            // 尝试加载现有密钥
+            // Try loading existing keys
             if (loadExistingKeys()) {
-                System.out.println("[安全] 成功加载现有密钥对");
+                System.out.println("[Security] Loaded existing key pair successfully");
                 return;
             }
             
-            // 生成新的密钥对
-            System.out.println("[安全] 生成新的RSA密钥对...");
+            // Generate a new key pair
+            System.out.println("[Security] Generating new RSA key pair...");
             KeyPairGenerator keyGen = KeyPairGenerator.getInstance(RSA_ALGORITHM);
             keyGen.initialize(RSA_KEY_SIZE, secureRandom);
             nodeKeyPair = keyGen.generateKeyPair();
             
-            // 保存密钥到文件
+            // Persist keys to files
             saveKeysToFile();
-            System.out.println("[安全] RSA密钥对生成并保存完成");
+            System.out.println("[Security] RSA key pair generated and saved");
             
         } catch (Exception e) {
-            throw new RuntimeException("密钥初始化失败", e);
+            throw new RuntimeException("Key initialization failed", e);
         }
     }
     
     /**
-     * 加载现有的密钥对
+     * Load an existing key pair from disk.
      */
     private boolean loadExistingKeys() {
         try {
@@ -84,7 +84,7 @@ public class KeyManager {
                 return false;
             }
             
-            // 读取私钥
+            // Read private key
             String privateKeyPEM = Files.readString(privateKeyPath);
             privateKeyPEM = privateKeyPEM.replace("-----BEGIN PRIVATE KEY-----", "")
                                        .replace("-----END PRIVATE KEY-----", "")
@@ -94,7 +94,7 @@ public class KeyManager {
             KeyFactory keyFactory = KeyFactory.getInstance(RSA_ALGORITHM);
             PrivateKey privateKey = keyFactory.generatePrivate(privateKeySpec);
             
-            // 读取公钥
+            // Read public key
             String publicKeyPEM = Files.readString(publicKeyPath);
             publicKeyPEM = publicKeyPEM.replace("-----BEGIN PUBLIC KEY-----", "")
                                       .replace("-----END PUBLIC KEY-----", "")
@@ -107,25 +107,25 @@ public class KeyManager {
             return true;
             
         } catch (Exception e) {
-            System.err.println("[安全] 加载现有密钥失败: " + e.getMessage());
+            System.err.println("[Security] Failed to load existing keys: " + e.getMessage());
             return false;
         }
     }
     
     /**
-     * 保存密钥对到文件
+     * Save the key pair to disk.
      */
     private void saveKeysToFile() throws IOException {
         Path keysDir = Paths.get(KEYS_DIR);
         Files.createDirectories(keysDir);
         
-        // 保存私钥
+        // Save private key
         String privateKeyPEM = "-----BEGIN PRIVATE KEY-----\n" +
                               Base64.getEncoder().encodeToString(nodeKeyPair.getPrivate().getEncoded()) +
                               "\n-----END PRIVATE KEY-----";
         Files.writeString(keysDir.resolve(PRIVATE_KEY_FILE), privateKeyPEM);
         
-        // 保存公钥
+        // Save public key
         String publicKeyPEM = "-----BEGIN PUBLIC KEY-----\n" +
                              Base64.getEncoder().encodeToString(nodeKeyPair.getPublic().getEncoded()) +
                              "\n-----END PUBLIC KEY-----";
@@ -133,7 +133,7 @@ public class KeyManager {
     }
     
     /**
-     * 生成AES会话密钥
+     * Generate an AES session key.
      */
     public SecretKey generateSessionKey() {
         try {
@@ -141,66 +141,66 @@ public class KeyManager {
             keyGen.init(AES_KEY_SIZE, secureRandom);
             return keyGen.generateKey();
         } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("AES密钥生成失败", e);
+            throw new RuntimeException("AES key generation failed", e);
         }
     }
     
     /**
-     * 存储会话密钥
+     * Store a session key.
      */
     public void storeSessionKey(String nodeId, SecretKey sessionKey) {
         sessionKeys.put(nodeId, sessionKey);
-        System.out.println("[安全] 存储会话密钥: " + nodeId);
+        System.out.println("[Security] Stored session key: " + nodeId);
     }
     
     /**
-     * 获取会话密钥
+     * Get a session key.
      */
     public SecretKey getSessionKey(String nodeId) {
         return sessionKeys.get(nodeId);
     }
     
     /**
-     * 移除会话密钥
+     * Remove a session key.
      */
     public void removeSessionKey(String nodeId) {
         SecretKey removed = sessionKeys.remove(nodeId);
         if (removed != null) {
-            System.out.println("[安全] 移除会话密钥: " + nodeId);
+            System.out.println("[Security] Removed session key: " + nodeId);
         }
     }
     
     /**
-     * 存储其他节点的公钥
+     * Store another node's public key.
      */
     public void storePublicKey(String nodeId, PublicKey publicKey) {
         publicKeyCache.put(nodeId, publicKey);
-        System.out.println("[安全] 存储公钥: " + nodeId);
+        System.out.println("[Security] Stored public key: " + nodeId);
     }
     
     /**
-     * 获取其他节点的公钥
+     * Get another node's public key.
      */
     public PublicKey getPublicKey(String nodeId) {
         return publicKeyCache.get(nodeId);
     }
     
     /**
-     * 获取本节点的公钥
+     * Get this node's public key.
      */
     public PublicKey getNodePublicKey() {
         return nodeKeyPair.getPublic();
     }
     
     /**
-     * 获取本节点的私钥
+     * Get this node's private key.
      */
     public PrivateKey getNodePrivateKey() {
         return nodeKeyPair.getPrivate();
     }
     
     /**
-     * 获取节点ID（基于公钥指纹）
+     * Get the node ID (derived from the public key fingerprint).
      */
     public String getNodeId() {
         try {
@@ -208,12 +208,12 @@ public class KeyManager {
             byte[] hash = digest.digest(nodeKeyPair.getPublic().getEncoded());
             return Base64.getEncoder().encodeToString(hash).substring(0, 16);
         } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("生成节点ID失败", e);
+            throw new RuntimeException("Failed to generate node ID", e);
         }
     }
     
     /**
-     * 获取公钥的指纹
+     * Get a public key fingerprint.
      */
     public String getPublicKeyFingerprint(PublicKey publicKey) {
         try {
@@ -221,41 +221,41 @@ public class KeyManager {
             byte[] hash = digest.digest(publicKey.getEncoded());
             return Base64.getEncoder().encodeToString(hash).substring(0, 16);
         } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("生成公钥指纹失败", e);
+            throw new RuntimeException("Failed to generate public-key fingerprint", e);
         }
     }
     
     /**
-     * 清理所有会话密钥
+     * Clear all session keys.
      */
     public void clearAllSessionKeys() {
         sessionKeys.clear();
-        System.out.println("[安全] 清理所有会话密钥");
+        System.out.println("[Security] Cleared all session keys");
     }
     
     /**
-     * 获取会话密钥数量
+     * Get the number of session keys.
      */
     public int getSessionKeyCount() {
         return sessionKeys.size();
     }
     
     /**
-     * 获取公钥缓存数量
+     * Get the size of the public-key cache.
      */
     public int getPublicKeyCount() {
         return publicKeyCache.size();
     }
     
     /**
-     * 从字节数组创建SecretKey
+     * Create a SecretKey from raw bytes.
      */
     public SecretKey createSecretKey(byte[] keyBytes) {
         return new SecretKeySpec(keyBytes, AES_ALGORITHM);
     }
     
     /**
-     * 从Base64字符串创建PublicKey
+     * Create a PublicKey from a Base64 string.
      */
     public PublicKey createPublicKey(String base64PublicKey) throws Exception {
         byte[] keyBytes = Base64.getDecoder().decode(base64PublicKey);
@@ -265,42 +265,42 @@ public class KeyManager {
     }
     
     /**
-     * 将PublicKey转换为Base64字符串
+     * Convert a PublicKey to a Base64 string.
      */
     public String publicKeyToString(PublicKey publicKey) {
         return Base64.getEncoder().encodeToString(publicKey.getEncoded());
     }
     
     /**
-     * 检查是否有与指定节点的会话密钥
+     * Check whether a session key with the specified node exists.
      */
     public boolean hasSessionKey(String nodeId) {
         return sessionKeys.containsKey(nodeId);
     }
     
     /**
-     * 检查是否有指定节点的公钥
+     * Check whether we have a cached public key for the specified node.
      */
     public boolean hasPublicKey(String nodeId) {
         return publicKeyCache.containsKey(nodeId);
     }
     
     /**
-     * 获取私钥指纹
+     * Get the fingerprint of the private key (derived from the public key).
      */
     public String getPrivateKeyFingerprint() {
         return getPublicKeyFingerprint(nodeKeyPair.getPublic());
     }
     
     /**
-     * 获取所有会话密钥
+     * Get all session keys.
      */
     public java.util.Map<String, javax.crypto.SecretKey> getAllSessionKeys() {
         return new java.util.HashMap<>(sessionKeys);
     }
     
     /**
-     * 获取会话密钥的哈希值
+     * Get a short hash of the session key for a given node.
      */
     public String getSessionKeyHash(String nodeId) {
         javax.crypto.SecretKey key = sessionKeys.get(nodeId);

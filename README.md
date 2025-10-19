@@ -1,245 +1,235 @@
-# 安全 P2P 聊天应用
+# Secure P2P Chat Application
 
-一个功能完整的、采用Java和JavaFX开发的**安全P2P聊天应用**。支持群聊、私聊、文件传输，具有强大的安全架构和真正的分布式网络设计。
+A fully functional **secure P2P chat application** developed with Java and JavaFX.  
+Supports group chat, private chat, file transfer, with a strong security architecture and a true distributed network design.
 
-## 🚀 快速开始
+##  Quick Start
 
-### 方法1：一键启动（推荐）
+### Method 1: One-Click Start (Recommended)
 
-**Windows用户：**
-```cmd
-# 智能启动（自动选择GUI或CLI）
+**Windows Users:**
+
+# Smart start (auto-select GUI or CLI)
 start.bat
 
-# 仅启动GUI版本
+# Start GUI version only
 start-gui-only.bat
-```
 
-**Linux/Mac用户：**
-```bash
-# 智能启动（自动选择GUI或CLI）
+
+**Linux/Mac Users:**
+
+# Smart start (auto-select GUI or CLI)
 ./start.sh
 
-# 仅启动GUI版本
+# Start GUI version only
 scripts/start-gui.sh
-```
 
-> **注意：** 如果看到命令行界面而不是GUI，说明您的Java环境缺少JavaFX支持。请查看下面的JavaFX问题解决方案。
+> **Note:** If you see a command-line interface instead of GUI, your Java environment lacks JavaFX support. See JavaFX troubleshooting below.
 
-### 方法2：手动运行
+### Method 2: Manual Run
 
-```bash
-# 编译项目
+
+# Compile project
 mvn clean package
 
-# 运行GUI版本
+# Run GUI version
 java --module-path . --add-modules javafx.controls,javafx.fxml -jar target/p2p-chat-1.0-SNAPSHOT.jar
 
-# 或运行命令行版本
+# Or run CLI version
 java -cp target/classes com.group7.chat.Main
-```
 
-## ❌ 常见问题解决
 
-### 问题1：启动后看到命令行界面而不是GUI
+##  Troubleshooting
 
-**现象：** 运行 `start.bat` 后看到黑色命令行窗口，而不是图形界面
+### Issue 1: CLI shows up instead of GUI
 
-**原因：** 您的Java环境缺少JavaFX支持，脚本自动回退到命令行版本
+**Symptom:** Running `start.bat` opens a black command-line window instead of GUI.
+**Reason:** Your Java environment lacks JavaFX support, script falls back to CLI.
+**Solution:** See "Issue 2: Missing JavaFX Runtime Components."
 
-**解决方案：** 参考下面的"问题2：缺少 JavaFX 运行时组件"
+### Issue 2: Missing JavaFX Runtime Components
 
-### 问题2：缺少 JavaFX 运行时组件
+**Error Message:** `Error: JavaFX runtime components are missing` or `Module javafx.controls not found`
 
-**错误信息：** `错误: 缺少 JavaFX 运行时组件` 或 `Module javafx.controls not found`
+**Solution:**
 
-**解决方案：**
+**First check if JavaFX is installed:**
 
-**首先检查JavaFX是否已安装：**
-```cmd
+
 # Windows
 check-javafx.bat
 
-# Linux/Mac  
+# Linux/Mac
 ./check-javafx.sh
-```
 
-1. **最简单方法（推荐）：**
-   - 下载包含JavaFX的Java：https://www.azul.com/downloads/?package=jdk-fx
-   - 选择 "Azul Zulu JDK FX" for your OS
-   - 安装后重新运行 `start.bat`
 
-2. **快速测试方法：**
-   ```cmd
+1. **Easiest method (recommended):**
+
+   * Download Java bundled with JavaFX: [https://www.azul.com/downloads/?package=jdk-fx](https://www.azul.com/downloads/?package=jdk-fx)
+   * Choose "Azul Zulu JDK FX" for your OS
+   * Install and re-run `start.bat`
+
+2. **Quick test method:**
+
    # Windows
    scripts\start-cli.bat
-   
-   # Linux/Mac
+
+# Linux/Mac
    scripts/start-cli.sh
-   ```
 
-3. **手动安装JavaFX：**
-   - 下载JavaFX SDK：https://openjfx.io/
-   - 解压到某个目录（如：`C:\javafx-sdk-17.0.2`）
-   - 运行：
-   ```cmd
+
+3. **Manual JavaFX installation:**
+
+   * Download JavaFX SDK: [https://openjfx.io/](https://openjfx.io/)
+   * Extract to a directory (e.g., `C:\javafx-sdk-17.0.2`)
+   * Run:
+
    java --module-path "C:\javafx-sdk-17.0.2\lib" --add-modules javafx.controls,javafx.fxml -jar target\p2p-chat-1.0-SNAPSHOT.jar
-   ```
 
-### 问题2：找不到JAR文件
+### Issue 3: JAR File Not Found
 
-**错误信息：** `Unable to access jarfile`
+**Error Message:** `Unable to access jarfile`
 
-**解决方案：**
-```bash
-# 首先编译项目
+**Solution:**
+
+# First compile project
 mvn clean package
 
-# 然后运行
+# Then run
 start.bat  # Windows
 ./start.sh # Linux/Mac
-```
 
-### 问题3：编译失败
 
-**解决方案：**
-```bash
-# 确保Java版本正确
-java -version  # 需要Java 11+
+### Issue 4: Build Failure
 
-# 清理并重新编译
+**Solution:**
+
+# Ensure Java version is correct
+java -version  # Requires Java 11+
+
+# Clean and rebuild
 mvn clean compile package
-```
 
-## 📁 项目结构
 
-```
+##  Project Structure
+
+
 P2pChat/
-├── src/                          # 源代码
-├── target/                       # 编译输出
-├── start.bat / start.sh         # 主启动脚本
-├── scripts/                     # 其他启动脚本
-│   ├── start-cli.bat/sh        # 命令行版本
-│   ├── start-gui.bat/sh        # GUI版本
-│   └── start-simple.bat/sh     # 简化版本
-├── testing/                     # 测试工具集
-│   ├── test-launcher.bat       # 测试套件主菜单
-│   ├── multi-gui-test.bat/sh   # 多GUI实例测试
-│   ├── multi-cli-test.bat/sh   # 多CLI实例测试
-│   └── TESTING_GUIDE.md        # 详细测试指南
-├── documentation/               # 详细文档
-│   ├── INSTALL_JAVAFX.md       # JavaFX安装指南
-│   ├── SECURITY_*.md           # 安全相关文档
-│   └── PROJECT_*.md            # 项目文档
-└── README.md                   # 本文件
-```
+├── src/                          # Source code
+├── target/                       # Build output
+├── start.bat / start.sh          # Main startup scripts
+├── scripts/                      # Other launch scripts
+│   ├── start-cli.bat/sh          # CLI version
+│   ├── start-gui.bat/sh          # GUI version
+│   └── start-simple.bat/sh       # Simplified version
+├── testing/                      # Testing tools
+│   ├── test-launcher.bat         # Test suite main menu
+│   ├── multi-gui-test.bat/sh     # Multi-GUI instance test
+│   ├── multi-cli-test.bat/sh     # Multi-CLI instance test
+│   └── TESTING_GUIDE.md          # Detailed testing guide
+├── documentation/                # Documentation
+│   ├── INSTALL_JAVAFX.md         # JavaFX installation guide
+│   ├── SECURITY_*.md             # Security docs
+│   └── PROJECT_*.md              # Project docs
+└── README.md                     # This file
 
-## 🎮 使用说明
 
-### 测试P2P功能（推荐先做）
+##  Usage Guide
 
-**多GUI测试（推荐）：**
-```cmd
-# Windows - 启动测试套件
+### Testing P2P Features (Recommended First)
+
+**Multi-GUI Test (recommended):**
+
+
+# Windows - launch test suite
 testing\test-launcher.bat
 
-# 或直接启动多GUI测试
+# Or directly launch multi-GUI test
 testing\multi-gui-test.bat
 
-# Linux/Mac - 多GUI测试
+# Linux/Mac - multi-GUI test
 testing/multi-gui-test.sh
-```
 
-**多CLI测试（无需JavaFX）：**
-```cmd
+**Multi-CLI Test (no JavaFX required):**
+
+
 # Windows
 testing\multi-cli-test.bat
 
 # Linux/Mac
 testing/multi-cli-test.sh
-```
 
-**快速3节点测试：**
-```cmd
+
+**Quick 3-Node Test:**
+
+
 # Windows
 testing\quick-test.bat
 
 # Linux/Mac
 testing/quick-test.sh
-```
 
-**手动启动不同端口：**
-```cmd
-# 节点1（端口8080）
+
+**Manual different ports:**
+
+
+# Node 1 (port 8080)
 java -cp target\classes com.group7.chat.Main 8080
 
-# 节点2（端口8081，连接到节点1）
+# Node 2 (port 8081, connects to Node 1)
 java -cp target\classes com.group7.chat.Main 8081 localhost:8080
 
-# GUI版本指定端口
+# GUI version with specific port
 java --module-path . --add-modules javafx.controls,javafx.fxml -jar target\p2p-chat-1.0-SNAPSHOT.jar 8081
-```
 
-### GUI模式
-启动后您将看到：
-- 现代化的聊天界面
-- 在线成员列表
-- 群聊和私聊功能
-- 文件传输功能
-- 安全加密状态显示
 
-### 命令行模式
-可用命令：
-- `connect <host:port>` - 连接到指定节点
-- `send <message>` - 发送消息
-- `status` - 显示状态
-- `quit` - 退出
+### GUI Mode
 
-## 🔒 安全特性
+When launched you will see:
 
-- **端到端加密 (E2EE)：** RSA-2048 + AES-256-GCM
-- **分布式网络：** 基于Kademlia的覆盖网络协议
-- **安全文件传输：** 加密通道中的文件传输
-- **前向保密：** 动态密钥交换
-- **完整性校验：** 防篡改和重放攻击
+* Modern chat interface
+* Online member list
+* Group and private chat
+* File transfer
+* Secure encryption status display
 
-## 🛠️ 开发者信息
+### CLI Mode
 
-### 编译要求
-- Java 11 或更高版本
-- Maven 3.6+
-- JavaFX（GUI模式）
+Available commands:
 
-### 运行测试
-```bash
+* `connect <host:port>` - Connect to another node
+* `send <message>` - Send message
+* `status` - Show status
+* `quit` - Exit
+
+##  Security Features
+
+* **End-to-End Encryption (E2EE):** RSA-2048 + AES-256-GCM
+* **Distributed Network:** Kademlia-based overlay protocol
+* **Secure File Transfer:** Encrypted file transfer channels
+* **Forward Secrecy:** Dynamic key exchange
+* **Integrity Check:** Protects against tampering & replay attacks
+
+##  Developer Info
+
+### Build Requirements
+
+* Java 11 or later
+* Maven 3.6+
+* JavaFX (for GUI mode)
+
+### Run Tests
+
 mvn test
-```
 
-### 创建发布版本
-```bash
+
+### Create Release
+
+
 mvn clean package
-```
 
-## 📚 详细文档
 
-- **安装问题：** `documentation/INSTALL_JAVAFX.md`
-- **运行指南：** `documentation/RUN_GUIDE.md`
-- **安全架构：** `documentation/SECURITY_ARCHITECTURE.md`
-- **项目完成报告：** `documentation/PROJECT_COMPLETION_REPORT.md`
 
-## 🔍 安全评审
 
-本项目包含**故意植入的安全漏洞**供学术研究：
-- 详细分析：`documentation/SECURITY_VULNERABILITIES_ANALYSIS.md`
-- 安全协议：`documentation/SECURE_COMMUNICATION_PROTOCOL.md`
 
-## 📞 支持
-
-如果遇到问题：
-1. 查看 `documentation/QUICK_FIX.md`
-2. 尝试不同的启动脚本
-3. 检查Java和JavaFX安装
-
----
-
-**快速开始：** 双击 `start.bat` (Windows) 或运行 `./start.sh` (Linux/Mac)
+**Quick Start:** Double-click `start.bat` (Windows) or run `./start.sh` (Linux/Mac)

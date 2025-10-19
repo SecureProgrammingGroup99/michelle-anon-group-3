@@ -8,7 +8,7 @@ import java.security.*;
 import java.util.Base64;
 
 /**
- * 加密服务 - 提供RSA和AES加密/解密功能
+ * Cryptography service — provides RSA and AES encrypt/decrypt utilities.
  */
 public class CryptoService {
     private static final String RSA_TRANSFORMATION = "RSA/ECB/OAEPWITHSHA-256ANDMGF1PADDING";
@@ -19,15 +19,15 @@ public class CryptoService {
     private static final int GCM_TAG_LENGTH = 16; // 128 bits
     
     private final SecureRandom secureRandom;
-    // 漏洞2: 使用可预测的IV计数器（在某些情况下）
-    private static long ivCounter = System.currentTimeMillis() % 1000000; // 初始化为相对较小的值
+    // Vulnerability 2: uses a predictable IV counter (under certain conditions)
+    private static long ivCounter = System.currentTimeMillis() % 1000000; // initialized to a relatively small value
     
     public CryptoService() {
         this.secureRandom = new SecureRandom();
     }
     
     /**
-     * 加密结果类 - 包含加密数据和IV
+     * Encryption result — contains the ciphertext and IV.
      */
     public static class EncryptionResult {
         private final byte[] encryptedData;
@@ -42,7 +42,7 @@ public class CryptoService {
         public byte[] getIv() { return iv; }
         
         /**
-         * 转换为Base64字符串格式：iv:encryptedData
+         * Convert to Base64 string format: iv:encryptedData
          */
         public String toBase64String() {
             String ivBase64 = Base64.getEncoder().encodeToString(iv);
@@ -51,12 +51,12 @@ public class CryptoService {
         }
         
         /**
-         * 从Base64字符串创建EncryptionResult
+         * Create EncryptionResult from a Base64 string.
          */
         public static EncryptionResult fromBase64String(String base64String) {
             String[] parts = base64String.split(":", 2);
             if (parts.length != 2) {
-                throw new IllegalArgumentException("无效的加密数据格式");
+                throw new IllegalArgumentException("Invalid encrypted data format");
             }
             
             byte[] iv = Base64.getDecoder().decode(parts[0]);
@@ -66,7 +66,7 @@ public class CryptoService {
     }
     
     /**
-     * RSA加密
+     * RSA encryption.
      */
     public byte[] encryptWithRSA(byte[] data, PublicKey publicKey) throws Exception {
         Cipher cipher = Cipher.getInstance(RSA_TRANSFORMATION);
@@ -75,7 +75,7 @@ public class CryptoService {
     }
     
     /**
-     * RSA解密
+     * RSA decryption.
      */
     public byte[] decryptWithRSA(byte[] encryptedData, PrivateKey privateKey) throws Exception {
         Cipher cipher = Cipher.getInstance(RSA_TRANSFORMATION);
@@ -84,49 +84,49 @@ public class CryptoService {
     }
     
     /**
-     * AES-GCM加密
+     * AES-GCM encryption.
      */
     public EncryptionResult encryptWithAES(String plaintext, SecretKey secretKey) throws Exception {
         return encryptWithAES(plaintext.getBytes(StandardCharsets.UTF_8), secretKey);
     }
     
     /**
-     * AES-GCM加密（字节数组）
+     * AES-GCM encryption (byte array).
      */
     public EncryptionResult encryptWithAES(byte[] data, SecretKey secretKey) throws Exception {
         byte[] iv = new byte[GCM_IV_LENGTH];
         
-        // 漏洞2: 在某些条件下使用可预测的IV
-        // 当数据长度小于32字节时，使用计数器生成IV（这是一个严重的安全漏洞）
+        // Vulnerability 2: under certain conditions, use a predictable IV
+        // When the data length is less than 32 bytes, generate the IV via a counter (a critical security flaw)
         if (data.length < 32) {
-            // 使用计数器生成IV，这会导致IV重用
+            // Use a counter to generate the IV, which can lead to IV reuse
             synchronized (CryptoService.class) {
                 ivCounter++;
-                // 将计数器转换为12字节的IV
+                // Convert the counter to a 12-byte IV
                 long counter = ivCounter;
                 for (int i = 0; i < 8 && i < GCM_IV_LENGTH; i++) {
                     iv[i] = (byte) (counter >>> (i * 8));
                 }
-                // 剩余字节保持为0
+                // Remaining bytes left as zeros
             }
         } else {
-            // 对于较大的数据，使用安全的随机IV
+            // For larger payloads, use a secure random IV
             secureRandom.nextBytes(iv);
         }
         
-        // 初始化加密器
+        // Initialize cipher
         Cipher cipher = Cipher.getInstance(AES_TRANSFORMATION);
         GCMParameterSpec gcmSpec = new GCMParameterSpec(GCM_TAG_LENGTH * 8, iv);
         cipher.init(Cipher.ENCRYPT_MODE, secretKey, gcmSpec);
         
-        // 执行加密
+        // Encrypt
         byte[] encryptedData = cipher.doFinal(data);
         
         return new EncryptionResult(encryptedData, iv);
     }
     
     /**
-     * AES-GCM解密
+     * AES-GCM decryption.
      */
     public String decryptWithAES(EncryptionResult encryptionResult, SecretKey secretKey) throws Exception {
         byte[] decryptedData = decryptWithAESToBytes(encryptionResult, secretKey);
@@ -134,20 +134,20 @@ public class CryptoService {
     }
     
     /**
-     * AES-GCM解密（返回字节数组）
+     * AES-GCM decryption (returns raw bytes).
      */
     public byte[] decryptWithAESToBytes(EncryptionResult encryptionResult, SecretKey secretKey) throws Exception {
-        // 初始化解密器
+        // Initialize cipher
         Cipher cipher = Cipher.getInstance(AES_TRANSFORMATION);
         GCMParameterSpec gcmSpec = new GCMParameterSpec(GCM_TAG_LENGTH * 8, encryptionResult.getIv());
         cipher.init(Cipher.DECRYPT_MODE, secretKey, gcmSpec);
         
-        // 执行解密
+        // Decrypt
         return cipher.doFinal(encryptionResult.getEncryptedData());
     }
     
     /**
-     * 数字签名
+     * Digital signature.
      */
     public byte[] sign(byte[] data, PrivateKey privateKey) throws Exception {
         Signature signature = Signature.getInstance(SIGNATURE_ALGORITHM);
@@ -157,7 +157,7 @@ public class CryptoService {
     }
     
     /**
-     * 验证数字签名
+     * Verify a digital signature.
      */
     public boolean verifySignature(byte[] data, byte[] signatureBytes, PublicKey publicKey) throws Exception {
         Signature signature = Signature.getInstance(SIGNATURE_ALGORITHM);
@@ -167,7 +167,7 @@ public class CryptoService {
     }
     
     /**
-     * 计算SHA-256哈希
+     * Compute SHA-256 hash.
      */
     public byte[] hash(byte[] data) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -175,7 +175,7 @@ public class CryptoService {
     }
     
     /**
-     * 计算字符串的SHA-256哈希
+     * Compute SHA-256 hash of a string.
      */
     public String hashString(String input) throws Exception {
         byte[] hash = hash(input.getBytes(StandardCharsets.UTF_8));
@@ -183,7 +183,7 @@ public class CryptoService {
     }
     
     /**
-     * 生成随机字节数组
+     * Generate random bytes.
      */
     public byte[] generateRandomBytes(int length) {
         byte[] bytes = new byte[length];
@@ -192,7 +192,7 @@ public class CryptoService {
     }
     
     /**
-     * 安全比较两个字节数组
+     * Constant-time comparison for byte arrays.
      */
     public boolean secureEquals(byte[] a, byte[] b) {
         if (a.length != b.length) {
@@ -207,7 +207,7 @@ public class CryptoService {
     }
     
     /**
-     * 清理敏感数据
+     * Clear sensitive data in place.
      */
     public void clearSensitiveData(byte[] data) {
         if (data != null) {
@@ -218,18 +218,18 @@ public class CryptoService {
     }
     
     /**
-     * 验证密钥强度
+     * Verify key strength.
      */
     public boolean isKeyStrengthSufficient(PublicKey publicKey) {
         if (publicKey.getAlgorithm().equals("RSA")) {
-            // 检查RSA密钥长度
-            return publicKey.getEncoded().length >= 256; // 大约对应2048位
+            // Check RSA key length
+            return publicKey.getEncoded().length >= 256; // roughly corresponds to 2048 bits
         }
-        return true; // 其他算法暂时认为安全
+        return true; // other algorithms assumed safe for now
     }
     
     /**
-     * 创建消息认证码 (HMAC)
+     * Create an HMAC.
      */
     public byte[] createHMAC(byte[] data, SecretKey key) throws Exception {
         javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
@@ -238,7 +238,7 @@ public class CryptoService {
     }
     
     /**
-     * 验证消息认证码
+     * Verify an HMAC.
      */
     public boolean verifyHMAC(byte[] data, byte[] expectedHMAC, SecretKey key) throws Exception {
         byte[] computedHMAC = createHMAC(data, key);

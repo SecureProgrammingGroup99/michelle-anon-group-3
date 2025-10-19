@@ -13,7 +13,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 安全文件传输服务 - 提供加密的文件传输功能
+ * Secure File Transfer Service — provides encrypted file transfer functionality.
  */
 public class SecureFileTransferService {
     
@@ -24,14 +24,14 @@ public class SecureFileTransferService {
     private ExecutorService executorService;
     private boolean running = false;
     
-    // 文件传输会话管理
+    // File transfer session management
     private final ConcurrentHashMap<String, FileTransferSession> activeSessions = new ConcurrentHashMap<>();
     
-    // 文件块大小（64KB）
+    // File chunk size (64 KB)
     private static final int CHUNK_SIZE = 65536;
     
     /**
-     * 文件传输会话
+     * File transfer session
      */
     public static class FileTransferSession {
         private final String sessionId;
@@ -86,7 +86,7 @@ public class SecureFileTransferService {
     }
     
     /**
-     * 文件传输结果
+     * File transfer result
      */
     public static class TransferResult {
         private final boolean success;
@@ -110,12 +110,12 @@ public class SecureFileTransferService {
     public SecureFileTransferService(KeyManager keyManager, CryptoService cryptoService, int basePort) {
         this.keyManager = keyManager;
         this.cryptoService = cryptoService;
-        this.basePort = basePort + 2000; // 使用不同的端口范围
+        this.basePort = basePort + 2000; // Use a different port range
         this.executorService = Executors.newCachedThreadPool();
     }
     
     /**
-     * 启动安全文件传输服务
+     * Start the secure file transfer service
      */
     public void start() throws IOException {
         if (running) return;
@@ -123,14 +123,14 @@ public class SecureFileTransferService {
         serverSocket = new ServerSocket(basePort);
         running = true;
         
-        // 启动服务器监听线程
+        // Start server listener thread
         executorService.submit(this::acceptConnections);
         
-        System.out.println("[安全文件传输] 服务启动，端口: " + basePort);
+        System.out.println("[Secure File Transfer] Service started, port: " + basePort);
     }
     
     /**
-     * 停止安全文件传输服务
+     * Stop the secure file transfer service
      */
     public void stop() {
         running = false;
@@ -140,17 +140,17 @@ public class SecureFileTransferService {
                 serverSocket.close();
             }
         } catch (IOException e) {
-            System.err.println("[安全文件传输] 关闭服务器套接字失败: " + e.getMessage());
+            System.err.println("[Secure File Transfer] Failed to close server socket: " + e.getMessage());
         }
         
         executorService.shutdown();
         activeSessions.clear();
         
-        System.out.println("[安全文件传输] 服务已停止");
+        System.out.println("[Secure File Transfer] Service stopped");
     }
     
     /**
-     * 接受连接
+     * Accept connections
      */
     private void acceptConnections() {
         while (running) {
@@ -159,72 +159,72 @@ public class SecureFileTransferService {
                 executorService.submit(() -> handleFileTransfer(clientSocket));
             } catch (IOException e) {
                 if (running) {
-                    System.err.println("[安全文件传输] 接受连接失败: " + e.getMessage());
+                    System.err.println("[Secure File Transfer] Failed to accept connection: " + e.getMessage());
                 }
             }
         }
     }
     
     /**
-     * 发送加密文件
+     * Send an encrypted file
      */
     public TransferResult sendSecureFile(String targetNodeId, String filePath, String savePath) {
         long startTime = System.currentTimeMillis();
         
         try {
-            // 检查文件是否存在
+            // Check file existence
             Path file = Paths.get(filePath);
             if (!Files.exists(file)) {
-                return new TransferResult(false, "文件不存在: " + filePath, 0, 0);
+                return new TransferResult(false, "File not found: " + filePath, 0, 0);
             }
             
-            // 检查是否有会话密钥
+            // Ensure we have a session key
             SecretKey sessionKey = keyManager.getSessionKey(targetNodeId);
             if (sessionKey == null) {
-                return new TransferResult(false, "未找到与目标节点的会话密钥", 0, 0);
+                return new TransferResult(false, "No session key found for the target node", 0, 0);
             }
             
-            // 计算文件哈希
+            // Compute file hash
             String fileHash = calculateFileHash(file);
             long fileSize = Files.size(file);
             String fileName = file.getFileName().toString();
             
-            // 生成会话ID
+            // Generate session ID
             String sessionId = generateSessionId();
             
-            // 创建传输会话
+            // Create transfer session
             FileTransferSession session = new FileTransferSession(
                 sessionId, targetNodeId, fileName, fileSize, fileHash, sessionKey);
             activeSessions.put(sessionId, session);
             
-            // 连接到目标节点
+            // Connect to the target node
             String targetAddress = getNodeAddress(targetNodeId);
             if (targetAddress == null) {
-                return new TransferResult(false, "无法获取目标节点地址", 0, 0);
+                return new TransferResult(false, "Unable to obtain target node address", 0, 0);
             }
             
             String[] addressParts = targetAddress.split(":");
             String host = addressParts[0];
-            int port = Integer.parseInt(addressParts[1]) + 2000; // 安全文件传输端口
+            int port = Integer.parseInt(addressParts[1]) + 2000; // Secure file transfer port
             
             try (Socket socket = new Socket(host, port);
                  DataOutputStream out = new DataOutputStream(socket.getOutputStream());
                  DataInputStream in = new DataInputStream(socket.getInputStream());
                  FileInputStream fileIn = new FileInputStream(file.toFile())) {
                 
-                // 发送传输头信息
+                // Send transfer header
                 sendTransferHeader(out, sessionId, fileName, fileSize, fileHash, savePath);
                 
-                // 等待确认
+                // Wait for confirmation
                 String response = in.readUTF();
                 if (!"READY".equals(response)) {
-                    return new TransferResult(false, "目标节点拒绝接收文件: " + response, 0, 0);
+                    return new TransferResult(false, "Target node refused the file: " + response, 0, 0);
                 }
                 
-                // 开始传输加密文件数据
+                // Begin sending encrypted file data
                 long totalSent = sendEncryptedFileData(out, fileIn, session);
                 
-                // 等待传输完成确认
+                // Wait for completion confirmation
                 String finalResponse = in.readUTF();
                 boolean success = "SUCCESS".equals(finalResponse);
                 
@@ -232,29 +232,29 @@ public class SecureFileTransferService {
                 activeSessions.remove(sessionId);
                 
                 if (success) {
-                    System.out.println("[安全文件传输] 文件发送成功: " + fileName + " (" + totalSent + " bytes)");
-                    return new TransferResult(true, "文件发送成功", totalSent, duration);
+                    System.out.println("[Secure File Transfer] File sent successfully: " + fileName + " (" + totalSent + " bytes)");
+                    return new TransferResult(true, "File sent successfully", totalSent, duration);
                 } else {
-                    return new TransferResult(false, "文件传输验证失败: " + finalResponse, totalSent, duration);
+                    return new TransferResult(false, "File transfer verification failed: " + finalResponse, totalSent, duration);
                 }
                 
             }
             
         } catch (Exception e) {
             long duration = System.currentTimeMillis() - startTime;
-            System.err.println("[安全文件传输] 发送文件失败: " + e.getMessage());
-            return new TransferResult(false, "发送失败: " + e.getMessage(), 0, duration);
+            System.err.println("[Secure File Transfer] Failed to send file: " + e.getMessage());
+            return new TransferResult(false, "Send failed: " + e.getMessage(), 0, duration);
         }
     }
     
     /**
-     * 处理文件传输连接
+     * Handle a file transfer connection
      */
     private void handleFileTransfer(Socket clientSocket) {
         try (DataInputStream in = new DataInputStream(clientSocket.getInputStream());
              DataOutputStream out = new DataOutputStream(clientSocket.getOutputStream())) {
             
-            // 接收传输头信息
+            // Receive transfer header
             String headerData = in.readUTF();
             FileTransferHeader header = parseTransferHeader(headerData);
             
@@ -263,49 +263,49 @@ public class SecureFileTransferService {
                 return;
             }
             
-            // 验证会话密钥
+            // Validate session key
             SecretKey sessionKey = keyManager.getSessionKey(header.senderId);
             if (sessionKey == null) {
                 out.writeUTF("ERROR:No session key");
                 return;
             }
             
-            // 创建接收会话
+            // Create receive session
             FileTransferSession session = new FileTransferSession(
                 header.sessionId, header.senderId, header.fileName, 
                 header.fileSize, header.fileHash, sessionKey);
             activeSessions.put(header.sessionId, session);
             
-            // 确认准备接收
+            // Acknowledge readiness to receive
             out.writeUTF("READY");
             
-            // 接收加密文件数据
+            // Receive encrypted file data
             TransferResult result = receiveEncryptedFileData(in, header, session);
             
-            // 发送最终结果
+            // Send final result
             out.writeUTF(result.isSuccess() ? "SUCCESS" : "ERROR:" + result.getMessage());
             
             activeSessions.remove(header.sessionId);
             
             if (result.isSuccess()) {
-                System.out.println("[安全文件传输] 文件接收成功: " + header.fileName);
+                System.out.println("[Secure File Transfer] File received successfully: " + header.fileName);
             } else {
-                System.err.println("[安全文件传输] 文件接收失败: " + result.getMessage());
+                System.err.println("[Secure File Transfer] File reception failed: " + result.getMessage());
             }
             
         } catch (Exception e) {
-            System.err.println("[安全文件传输] 处理文件传输失败: " + e.getMessage());
+            System.err.println("[Secure File Transfer] Failed to handle file transfer: " + e.getMessage());
         } finally {
             try {
                 clientSocket.close();
             } catch (IOException e) {
-                // 忽略关闭异常
+                // Ignore close exceptions
             }
         }
     }
     
     /**
-     * 发送传输头信息
+     * Send transfer header
      */
     private void sendTransferHeader(DataOutputStream out, String sessionId, String fileName, 
                                   long fileSize, String fileHash, String savePath) throws Exception {
@@ -322,7 +322,7 @@ public class SecureFileTransferService {
     }
     
     /**
-     * 传输头信息类
+     * Transfer header class
      */
     private static class FileTransferHeader {
         final String sessionId;
@@ -344,7 +344,7 @@ public class SecureFileTransferService {
     }
     
     /**
-     * 解析传输头信息
+     * Parse transfer header
      */
     private FileTransferHeader parseTransferHeader(String headerData) {
         try {
@@ -362,13 +362,13 @@ public class SecureFileTransferService {
                 parts[5]  // savePath
             );
         } catch (Exception e) {
-            System.err.println("[安全文件传输] 解析传输头失败: " + e.getMessage());
+            System.err.println("[Secure File Transfer] Failed to parse transfer header: " + e.getMessage());
             return null;
         }
     }
     
     /**
-     * 发送加密文件数据
+     * Send encrypted file data
      */
     private long sendEncryptedFileData(DataOutputStream out, FileInputStream fileIn, 
                                      FileTransferSession session) throws Exception {
@@ -377,15 +377,15 @@ public class SecureFileTransferService {
         int bytesRead;
         
         while ((bytesRead = fileIn.read(buffer)) != -1) {
-            // 创建实际数据块（可能小于缓冲区大小）
+            // Create actual chunk (may be smaller than the buffer)
             byte[] chunk = new byte[bytesRead];
             System.arraycopy(buffer, 0, chunk, 0, bytesRead);
             
-            // 加密数据块
+            // Encrypt the chunk
             CryptoService.EncryptionResult encryptedChunk = 
                 cryptoService.encryptWithAES(chunk, session.getEncryptionKey());
             
-            // 发送加密数据长度和数据
+            // Send IV and encrypted data length + data
             byte[] encryptedData = encryptedChunk.getEncryptedData();
             byte[] iv = encryptedChunk.getIv();
             
@@ -397,10 +397,10 @@ public class SecureFileTransferService {
             totalSent += bytesRead;
             session.updateProgress(bytesRead);
             
-            // 输出进度
+            // Log progress
             if (totalSent % (CHUNK_SIZE * 10) == 0 || totalSent == session.getFileSize()) {
                 double progress = session.getProgress() * 100;
-                System.out.printf("[安全文件传输] 发送进度: %.1f%% (%d/%d bytes)%n", 
+                System.out.printf("[Secure File Transfer] Send progress: %.1f%% (%d/%d bytes)%n", 
                     progress, totalSent, session.getFileSize());
             }
         }
@@ -409,12 +409,12 @@ public class SecureFileTransferService {
     }
     
     /**
-     * 接收加密文件数据
+     * Receive encrypted file data
      */
     private TransferResult receiveEncryptedFileData(DataInputStream in, FileTransferHeader header, 
                                                   FileTransferSession session) {
         try {
-            // 创建保存目录
+            // Create destination directory
             Path savePath = Paths.get(header.savePath);
             Files.createDirectories(savePath.getParent());
             
@@ -423,58 +423,58 @@ public class SecureFileTransferService {
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 
                 while (totalReceived < header.fileSize) {
-                    // 接收IV
+                    // Receive IV
                     int ivLength = in.readInt();
                     byte[] iv = new byte[ivLength];
                     in.readFully(iv);
                     
-                    // 接收加密数据
+                    // Receive encrypted data
                     int dataLength = in.readInt();
                     byte[] encryptedData = new byte[dataLength];
                     in.readFully(encryptedData);
                     
-                    // 解密数据块
+                    // Decrypt the chunk
                     CryptoService.EncryptionResult encryptionResult = 
                         new CryptoService.EncryptionResult(encryptedData, iv);
                     byte[] decryptedChunk = cryptoService.decryptWithAESToBytes(
                         encryptionResult, session.getEncryptionKey());
                     
-                    // 写入文件并更新哈希
+                    // Write to file and update hash
                     fileOut.write(decryptedChunk);
                     digest.update(decryptedChunk);
                     
                     totalReceived += decryptedChunk.length;
                     session.updateProgress(decryptedChunk.length);
                     
-                    // 输出进度
+                    // Log progress
                     if (totalReceived % (CHUNK_SIZE * 10) == 0 || totalReceived == header.fileSize) {
                         double progress = session.getProgress() * 100;
-                        System.out.printf("[安全文件传输] 接收进度: %.1f%% (%d/%d bytes)%n", 
+                        System.out.printf("[Secure File Transfer] Receive progress: %.1f%% (%d/%d bytes)%n", 
                             progress, totalReceived, header.fileSize);
                     }
                 }
                 
-                // 验证文件完整性
+                // Verify file integrity
                 String receivedHash = Base64.getEncoder().encodeToString(digest.digest());
                 if (!receivedHash.equals(header.fileHash)) {
-                    Files.deleteIfExists(savePath); // 删除损坏的文件
-                    return new TransferResult(false, "文件哈希验证失败", totalReceived, 
+                    Files.deleteIfExists(savePath); // delete corrupted file
+                    return new TransferResult(false, "File hash verification failed", totalReceived, 
                         System.currentTimeMillis() - session.getStartTime());
                 }
                 
                 session.setCompleted(true);
-                return new TransferResult(true, "文件接收成功", totalReceived, 
+                return new TransferResult(true, "File received successfully", totalReceived, 
                     System.currentTimeMillis() - session.getStartTime());
             }
             
         } catch (Exception e) {
-            return new TransferResult(false, "接收失败: " + e.getMessage(), 
+            return new TransferResult(false, "Receive failed: " + e.getMessage(), 
                 session.getTransferredBytes(), System.currentTimeMillis() - session.getStartTime());
         }
     }
     
     /**
-     * 计算文件哈希
+     * Compute file hash
      */
     private String calculateFileHash(Path filePath) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -491,7 +491,7 @@ public class SecureFileTransferService {
     }
     
     /**
-     * 生成会话ID
+     * Generate a session ID
      */
     private String generateSessionId() {
         try {
@@ -503,35 +503,35 @@ public class SecureFileTransferService {
     }
     
     /**
-     * 获取节点地址（这里需要与现有系统集成）
+     * Get node address (needs to integrate with the existing system)
      */
     private String getNodeAddress(String nodeId) {
-        // 这里需要与现有的节点地址解析系统集成
-        // 暂时返回localhost地址用于测试
-        return "localhost:8080"; // 需要实际实现
+        // This needs to integrate with the existing node address resolution system
+        // Temporarily return localhost for testing
+        return "localhost:8080"; // needs real implementation
     }
     
     /**
-     * 获取活跃传输会话
+     * Get an active transfer session
      */
     public FileTransferSession getActiveSession(String sessionId) {
         return activeSessions.get(sessionId);
     }
     
     /**
-     * 获取所有活跃会话
+     * Get all active sessions
      */
     public java.util.Collection<FileTransferSession> getAllActiveSessions() {
         return activeSessions.values();
     }
     
     /**
-     * 取消传输会话
+     * Cancel a transfer session
      */
     public boolean cancelTransfer(String sessionId) {
         FileTransferSession session = activeSessions.remove(sessionId);
         if (session != null) {
-            System.out.println("[安全文件传输] 取消传输会话: " + sessionId);
+            System.out.println("[Secure File Transfer] Cancel transfer session: " + sessionId);
             return true;
         }
         return false;

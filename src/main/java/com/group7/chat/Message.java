@@ -3,27 +3,27 @@ package com.group7.chat;
 import java.util.UUID;
 
 /**
- * 网络消息类，封装在P2P网络中传递的消息
+ * Network message class, encapsulates messages transmitted in the P2P network.
  */
 public class Message {
     public enum Type {
-        // --- 原有消息类型 ---
-        HELLO,          // 握手消息
-        CHAT,           // 群聊消息
-        PRIVATE_CHAT,   // 私聊消息
-        FILE_TRANSFER,  // 文件传输
-        FILE_REQUEST,   // 文件传输请求
-        PEER_LIST,      // 邻居列表共享 (将被NEIGHBORS替代)
-        KEY_EXCHANGE,   // 密钥交换消息
-        SECURE_CHAT,    // 安全群聊消息
-        SECURE_PRIVATE_CHAT, // 安全私聊消息
+        // --- Original message types ---
+        HELLO,              // Handshake message
+        CHAT,               // Group chat message
+        PRIVATE_CHAT,       // Private chat message
+        FILE_TRANSFER,      // File transfer
+        FILE_REQUEST,       // File transfer request
+        PEER_LIST,          // Peer list sharing (to be replaced by NEIGHBORS)
+        KEY_EXCHANGE,       // Key exchange message
+        SECURE_CHAT,        // Secure group chat message
+        SECURE_PRIVATE_CHAT,// Secure private chat message
 
-        // --- 分布式覆盖网络 (DOP) 消息类型 ---
-        PING,           // 检查节点是否在线
-        PONG,           // 对PING的响应
-        FIND_NODE,      // 请求获取离目标ID最近的节点列表
-        NEIGHBORS,      // 对FIND_NODE的响应，包含节点列表
-        SECURE_MESSAGE  // 安全消息类型
+        // --- Distributed Overlay Network (DOP) message types ---
+        PING,               // Check if node is online
+        PONG,               // Response to PING
+        FIND_NODE,          // Request to get the list of nodes closest to the target ID
+        NEIGHBORS,          // Response to FIND_NODE, contains a node list
+        SECURE_MESSAGE      // Secure message type
     }
 
     private final String messageId;
@@ -32,16 +32,16 @@ public class Message {
     private final String content;
     private final long timestamp;
     private int ttl; // Time To Live
-    private String targetId; // 目标ID (可用于私聊、FIND_NODE等)
+    private String targetId; // Target ID (used for private chat, FIND_NODE, etc.)
 
-    // 构造函数保持不变
+    // Constructors remain unchanged
     public Message(Type type, String senderId, String content) {
         this.messageId = UUID.randomUUID().toString();
         this.type = type;
         this.senderId = senderId;
         this.content = content;
         this.timestamp = System.currentTimeMillis();
-        this.ttl = 10; // 默认TTL
+        this.ttl = 10; // Default TTL
         this.targetId = null;
     }
 
@@ -66,7 +66,7 @@ public class Message {
     }
 
     /**
-     * 序列化与反序列化 (保持不变)
+     * Serialization and deserialization (unchanged).
      */
     public String serialize() {
         String encodedContent = encodeContent(content);
@@ -94,7 +94,7 @@ public class Message {
         }
     }
 
-    // 内容编解码 (保持不变)
+    // Content encoding/decoding (unchanged)
     private static String encodeContent(String content) {
         if (content == null) return "";
         return content.replace("\\", "\\\\").replace("|", "\\|").replace("\n", "\\n").replace("\r", "\\r");
@@ -102,7 +102,7 @@ public class Message {
 
     private static String decodeContent(String encodedContent) {
         if (encodedContent == null || encodedContent.isEmpty()) return "";
-        return encodedContent.replace("\\r", "\r").replace("\\n", "\n").replace("\\|", "\\|").replace("\\\\", "\\");
+        return encodedContent.replace("\\r", "\r").replace("\\n", "\n").replace("\\|", "|").replace("\\\\", "\\");
     }
 
     // Getters
@@ -114,7 +114,7 @@ public class Message {
     public int getTtl() { return ttl; }
     public String getTargetId() { return targetId; }
 
-    // 辅助方法
+    // Helper methods
     public Message createForwardCopy() {
         return new Message(messageId, type, senderId, content, timestamp, ttl - 1, targetId);
     }
@@ -146,4 +146,3 @@ public class Message {
         return messageId.hashCode();
     }
 }
-

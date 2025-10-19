@@ -12,7 +12,7 @@ import javafx.stage.Stage;
 import java.io.IOException;
 
 /**
- * JavaFX 聊天应用程序主类
+ * The main class of JavaFX chat application
  */
 public class ChatApplication extends Application {
     
@@ -23,37 +23,37 @@ public class ChatApplication extends Application {
     public void start(Stage primaryStage) throws IOException {
         System.out.println("=== P2P Chat 启动 ===");
         
-        // 加载 FXML 文件
+        // Load the FXML file
         FXMLLoader fxmlLoader = new FXMLLoader(getClass().getResource("/fxml/enhanced-chat-view.fxml"));
         Scene scene = new Scene(fxmlLoader.load(), 1000, 700);
         
-        // 加载 CSS 样式
+        // Load CSS styles
         scene.getStylesheets().add(getClass().getResource("/css/enhanced-chat-style.css").toExternalForm());
 
 
         
-        // 获取控制器并设置节点
+        // Obtain the controller and set the nodes
         controller = fxmlLoader.getController();
         
-        // 创建聊天节点（默认端口8080，可以通过参数修改）
+        // Create the chat node (default port 8080, can be modified via parameters)
         int port = getPortFromParameters();
         chatNode = new Node(port);
         controller.setNode(chatNode);
         
-        // 设置窗口属性
+        // Set the window properties
         primaryStage.setTitle("P2P Chat - " + chatNode.getNodeId());
         primaryStage.setScene(scene);
         primaryStage.setMinWidth(600);
         primaryStage.setMinHeight(400);
         
-        // 设置应用程序图标（如果有的话）
+        // Set the application icon (if any)
         try {
             primaryStage.getIcons().add(new Image(getClass().getResourceAsStream("/images/chat-icon.png")));
         } catch (Exception e) {
-            // 图标文件不存在时忽略
+            // Ignore if icon file does not exist
         }
         
-        // 设置关闭事件处理
+        // Set the close event handler
         primaryStage.setOnCloseRequest(event -> {
             if (chatNode != null) {
                 chatNode.stop();
@@ -62,18 +62,18 @@ public class ChatApplication extends Application {
             System.exit(0);
         });
         
-        // 启动聊天节点
+        // Start the chat node
         chatNode.start();
         
-        // 处理命令行参数中的已知节点
+        // Process known peers from command line parameters
         addKnownPeersFromParameters();
         
-        // 显示窗口
+        // Show the window
         primaryStage.show();
     }
     
     /**
-     * 从命令行参数获取端口号
+     * Obtain the port number from the command-line parameters
      */
     private int getPortFromParameters() {
         try {
@@ -82,13 +82,13 @@ public class ChatApplication extends Application {
                 return Integer.parseInt(params.getRaw().get(0));
             }
         } catch (NumberFormatException e) {
-            System.err.println("无效的端口号参数，使用默认端口 8080");
+            System.err.println("Invalid port number parameter. Use the default port 8080");
         }
         return 8080;
     }
     
     /**
-     * 从命令行参数添加已知节点
+     * Add known peers from the command-line parameters
      */
     private void addKnownPeersFromParameters() {
         Parameters params = getParameters();

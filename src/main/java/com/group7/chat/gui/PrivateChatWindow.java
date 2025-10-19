@@ -17,7 +17,7 @@ import java.io.File;
 
 
 /**
- * 私聊窗口类
+ * A window class for private chat in the chat application
  */
 public class PrivateChatWindow {
     
@@ -47,20 +47,20 @@ public class PrivateChatWindow {
         stage.setWidth(500);
         stage.setHeight(600);
         
-        // 创建主布局
+        // Create the main layout
         BorderPane root = new BorderPane();
         root.getStyleClass().add("private-chat-window");
         
-        // 顶部状态栏
+        // Create the top status bar
         createTopBar(root);
         
-        // 中间消息列表
+        // Create the middle message list
         createMessageArea(root);
         
-        // 底部输入区域
+        // Create the bottom input area
         createInputArea(root);
         
-        // 创建场景并应用样式
+        // Create the scene and apply styles
         Scene scene = new Scene(root);
         scene.getStylesheets().add(getClass().getResource("/css/private-chat-style.css").toExternalForm());
 
@@ -69,12 +69,12 @@ public class PrivateChatWindow {
         
 
         
-        // 设置窗口关闭事件
+        // Set the window close event handler
         stage.setOnCloseRequest(e -> {
-            // 可以在这里添加清理逻辑
+            // Add any cleanup logic here
         });
         
-        // 添加欢迎消息
+        // Add a welcome message
         addSystemMessage("开始与 " + targetMember.getDisplayName() + " 的私聊");
     }
     
@@ -90,7 +90,7 @@ public class PrivateChatWindow {
         statusLabel = new Label("在线");
         statusLabel.getStyleClass().add("status-label");
         
-        // 添加文件传输按钮到顶部
+        // Add a file transfer button to the top bar
         Button topFileButton = new Button("发送文件");
         topFileButton.getStyleClass().add("top-file-button");
         topFileButton.setOnAction(e -> handleSendFile());
@@ -107,7 +107,8 @@ public class PrivateChatWindow {
         messageListView.setCellFactory(listView -> new MessageListCell());
         messageListView.getStyleClass().add("private-message-list");
         
-        // 设置消息列表不可选中
+        // Set the message list to be non-selectable
+        messageListView.getSelectionModel().setSelectionMode(SelectionMode.NONE);
         messageListView.setFocusTraversable(false);
         
         root.setCenter(messageListView);
@@ -118,27 +119,27 @@ public class PrivateChatWindow {
         inputArea.setPadding(new Insets(10));
         inputArea.getStyleClass().add("input-area");
         
-        // 消息输入框
+        // Create the message input area
         messageInput = new TextArea();
-        messageInput.setPromptText("输入私聊消息... (Enter发送, Ctrl+Enter换行)");
+        messageInput.setPromptText("Enter a private message... (Press Enter to send, Ctrl+Enter to wrap lines)");
         messageInput.setPrefRowCount(2);
         messageInput.setWrapText(true);
         messageInput.getStyleClass().add("message-input");
         
-        // 按钮区域
+        // Create the button area
         HBox buttonArea = new HBox(10);
         buttonArea.setAlignment(Pos.CENTER_RIGHT);
         
-        fileButton = new Button("文件");
+        fileButton = new Button("file");
         fileButton.getStyleClass().add("file-button");
         fileButton.setOnAction(e -> handleSendFile());
         
-        sendButton = new Button("发送");
+        sendButton = new Button("send");
         sendButton.getStyleClass().add("send-button");
         sendButton.setDefaultButton(true);
         sendButton.setOnAction(e -> handleSendMessage());
         
-        // 绑定发送按钮状态
+        // Bind the send button status to the input text
         sendButton.disableProperty().bind(messageInput.textProperty().isEmpty());
         
         buttonArea.getChildren().addAll(fileButton, sendButton);
@@ -146,18 +147,18 @@ public class PrivateChatWindow {
         inputArea.getChildren().addAll(messageInput, buttonArea);
         root.setBottom(inputArea);
         
-        // 设置键盘事件
+        // Set up keyboard event handlers
         messageInput.setOnKeyPressed(this::handleKeyPressed);
     }
     
     private void handleKeyPressed(javafx.scene.input.KeyEvent event) {
         if (event.getCode() == KeyCode.ENTER) {
             if (event.isShiftDown()) {
-                // Shift+Enter 换行
+                // Shift+Enter
                 messageInput.appendText("\n");
                 event.consume();
             } else {
-                // Enter 发送消息
+                // Enter
                 event.consume();
                 handleSendMessage();
             }

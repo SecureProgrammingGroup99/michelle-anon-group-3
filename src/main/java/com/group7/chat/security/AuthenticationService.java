@@ -8,24 +8,24 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * 身份验证服务 - 处理节点身份验证和数字签名
+ * Authentication service — handles node authentication and digital signatures.
  */
 public class AuthenticationService {
     
     private final KeyManager keyManager;
     private final CryptoService cryptoService;
     
-    // 信任的节点列表
+    // Trusted nodes map
     private final Map<String, TrustedNode> trustedNodes = new ConcurrentHashMap<>();
     
-    // 挑战-响应缓存（防止重放攻击）
+    // Challenge–response cache (prevents replay attacks)
     private final Map<String, ChallengeData> activeChallenges = new ConcurrentHashMap<>();
     
-    // 挑战超时时间（5分钟）
+    // Challenge timeout (5 minutes)
     private static final long CHALLENGE_TIMEOUT = 300000;
     
     /**
-     * 可信节点信息
+     * Trusted node information
      */
     public static class TrustedNode {
         private final String nodeId;
@@ -34,7 +34,7 @@ public class AuthenticationService {
         private final long firstSeen;
         private long lastSeen;
         private boolean verified;
-        private int trustLevel; // 0-100，信任级别
+        private int trustLevel; // 0–100, trust level
         
         public TrustedNode(String nodeId, PublicKey publicKey, String fingerprint) {
             this.nodeId = nodeId;
@@ -71,7 +71,7 @@ public class AuthenticationService {
     }
     
     /**
-     * 挑战数据
+     * Challenge data
      */
     private static class ChallengeData {
         private final String challenge;
@@ -94,15 +94,15 @@ public class AuthenticationService {
     }
     
     /**
-     * 身份验证结果
+     * Authentication result
      */
     public enum AuthenticationResult {
-        SUCCESS,            // 验证成功
-        FAILED,             // 验证失败
-        INVALID_SIGNATURE,  // 签名无效
-        EXPIRED_CHALLENGE,  // 挑战过期
-        UNKNOWN_NODE,       // 未知节点
-        TRUST_INSUFFICIENT  // 信任级别不足
+        SUCCESS,            // Verified successfully
+        FAILED,             // Verification failed
+        INVALID_SIGNATURE,  // Invalid signature
+        EXPIRED_CHALLENGE,  // Challenge expired
+        UNKNOWN_NODE,       // Unknown node
+        TRUST_INSUFFICIENT  // Insufficient trust level
     }
     
     public AuthenticationService(KeyManager keyManager, CryptoService cryptoService) {
@@ -111,20 +111,20 @@ public class AuthenticationService {
     }
     
     /**
-     * 注册新节点
+     * Register a new node
      */
     public boolean registerNode(String nodeId, PublicKey publicKey) {
         try {
-            // 验证节点ID与公钥的一致性
+            // Verify node ID matches the public key
             String expectedNodeId = keyManager.getPublicKeyFingerprint(publicKey);
             if (!expectedNodeId.equals(nodeId)) {
-                System.err.println("[身份验证] 节点ID与公钥不匹配: " + nodeId);
+                System.err.println("[Auth] Node ID does not match public key: " + nodeId);
                 return false;
             }
             
-            // 检查密钥强度
+            // Check key strength
             if (!cryptoService.isKeyStrengthSufficient(publicKey)) {
-                System.err.println("[身份验证] 公钥强度不足: " + nodeId);
+                System.err.println("[Auth] Public key strength insufficient: " + nodeId);
                 return false;
             }
             
@@ -132,70 +132,70 @@ public class AuthenticationService {
             TrustedNode trustedNode = new TrustedNode(nodeId, publicKey, fingerprint);
             trustedNodes.put(nodeId, trustedNode);
             
-            // 存储公钥到密钥管理器
+            // Store the public key in the key manager
             keyManager.storePublicKey(nodeId, publicKey);
             
-            System.out.println("[身份验证] 注册新节点: " + nodeId + " (指纹: " + fingerprint + ")");
+            System.out.println("[Auth] Registered new node: " + nodeId + " (fingerprint: " + fingerprint + ")");
             return true;
             
         } catch (Exception e) {
-            System.err.println("[身份验证] 注册节点失败: " + e.getMessage());
+            System.err.println("[Auth] Failed to register node: " + e.getMessage());
             return false;
         }
     }
     
     /**
-     * 生成身份验证挑战
+     * Generate an authentication challenge
      */
     public String generateChallenge(String targetNodeId) {
         try {
-            // 生成随机挑战字符串
+            // Generate a random challenge string
             byte[] challengeBytes = cryptoService.generateRandomBytes(32);
             String challenge = Base64.getEncoder().encodeToString(challengeBytes);
             
-            // 存储挑战数据
+            // Store the challenge data
             activeChallenges.put(challenge, new ChallengeData(challenge, targetNodeId));
             
-            System.out.println("[身份验证] 生成挑战给节点: " + targetNodeId);
+            System.out.println("[Auth] Generated challenge for node: " + targetNodeId);
             return challenge;
             
         } catch (Exception e) {
-            System.err.println("[身份验证] 生成挑战失败: " + e.getMessage());
+            System.err.println("[Auth] Failed to generate challenge: " + e.getMessage());
             return null;
         }
     }
     
     /**
-     * 响应身份验证挑战
+     * Respond to an authentication challenge
      */
     public String respondToChallenge(String challenge) {
         try {
-            // 使用私钥签名挑战
+            // Sign the challenge with the private key
             byte[] challengeBytes = challenge.getBytes();
             byte[] signature = cryptoService.sign(challengeBytes, keyManager.getNodePrivateKey());
             
-            // 创建响应（包含签名和节点信息）
+            // Create response (includes signature and node info)
             String nodeId = keyManager.getNodeId();
             String publicKeyString = keyManager.publicKeyToString(keyManager.getNodePublicKey());
             String signatureString = Base64.getEncoder().encodeToString(signature);
             
             String response = String.join(":", nodeId, publicKeyString, signatureString);
             
-            System.out.println("[身份验证] 响应挑战: " + challenge.substring(0, 8) + "...");
+            System.out.println("[Auth] Responding to challenge: " + challenge.substring(0, 8) + "...");
             return response;
             
         } catch (Exception e) {
-            System.err.println("[身份验证] 响应挑战失败: " + e.getMessage());
+            System.err.println("[Auth] Failed to respond to challenge: " + e.getMessage());
             return null;
         }
     }
     
     /**
-     * 验证挑战响应
+     * Verify a challenge response
      */
     public AuthenticationResult verifyResponse(String challenge, String response) {
         try {
-            // 检查挑战是否存在且未过期
+            // Check that the challenge exists and hasn't expired
             ChallengeData challengeData = activeChallenges.get(challenge);
             if (challengeData == null) {
                 return AuthenticationResult.EXPIRED_CHALLENGE;
@@ -206,7 +206,7 @@ public class AuthenticationService {
                 return AuthenticationResult.EXPIRED_CHALLENGE;
             }
             
-            // 解析响应
+            // Parse the response
             String[] parts = response.split(":", 3);
             if (parts.length != 3) {
                 return AuthenticationResult.FAILED;
@@ -216,10 +216,10 @@ public class AuthenticationService {
             String publicKeyString = parts[1];
             String signatureString = parts[2];
             
-            // 验证节点是否已注册
+            // Verify the node is registered
             TrustedNode trustedNode = trustedNodes.get(nodeId);
             if (trustedNode == null) {
-                // 尝试注册新节点
+                // Try to register the new node
                 try {
                     PublicKey publicKey = keyManager.createPublicKey(publicKeyString);
                     if (!registerNode(nodeId, publicKey)) {
@@ -231,7 +231,7 @@ public class AuthenticationService {
                 }
             }
             
-            // 验证签名
+            // Verify the signature
             byte[] challengeBytes = challenge.getBytes();
             byte[] signature = Base64.getDecoder().decode(signatureString);
             
@@ -243,25 +243,25 @@ public class AuthenticationService {
                 return AuthenticationResult.INVALID_SIGNATURE;
             }
             
-            // 验证成功，更新节点信息
+            // Success: update node information
             trustedNode.setVerified(true);
             trustedNode.updateLastSeen();
             trustedNode.increaseTrust(5);
             
-            // 清理挑战
+            // Clean up the challenge
             activeChallenges.remove(challenge);
             
-            System.out.println("[身份验证] 验证成功: " + nodeId + " (信任级别: " + trustedNode.getTrustLevel() + ")");
+            System.out.println("[Auth] Verification succeeded: " + nodeId + " (trust level: " + trustedNode.getTrustLevel() + ")");
             return AuthenticationResult.SUCCESS;
             
         } catch (Exception e) {
-            System.err.println("[身份验证] 验证响应失败: " + e.getMessage());
+            System.err.println("[Auth] Failed to verify response: " + e.getMessage());
             return AuthenticationResult.FAILED;
         }
     }
     
     /**
-     * 签名消息
+     * Sign a message
      */
     public String signMessage(String message) {
         try {
@@ -269,19 +269,19 @@ public class AuthenticationService {
             byte[] signature = cryptoService.sign(messageBytes, keyManager.getNodePrivateKey());
             return Base64.getEncoder().encodeToString(signature);
         } catch (Exception e) {
-            System.err.println("[身份验证] 签名消息失败: " + e.getMessage());
+            System.err.println("[Auth] Failed to sign message: " + e.getMessage());
             return null;
         }
     }
     
     /**
-     * 验证消息签名
+     * Verify a message signature
      */
     public boolean verifyMessageSignature(String message, String signature, String senderNodeId) {
         try {
             TrustedNode trustedNode = trustedNodes.get(senderNodeId);
             if (trustedNode == null) {
-                System.err.println("[身份验证] 未知发送者: " + senderNodeId);
+                System.err.println("[Auth] Unknown sender: " + senderNodeId);
                 return false;
             }
             
@@ -301,13 +301,13 @@ public class AuthenticationService {
             return valid;
             
         } catch (Exception e) {
-            System.err.println("[身份验证] 验证消息签名失败: " + e.getMessage());
+            System.err.println("[Auth] Failed to verify message signature: " + e.getMessage());
             return false;
         }
     }
     
     /**
-     * 检查节点是否可信
+     * Check if a node is trusted
      */
     public boolean isNodeTrusted(String nodeId) {
         TrustedNode node = trustedNodes.get(nodeId);
@@ -315,7 +315,7 @@ public class AuthenticationService {
     }
     
     /**
-     * 检查节点是否已验证
+     * Check if a node is verified
      */
     public boolean isNodeVerified(String nodeId) {
         TrustedNode node = trustedNodes.get(nodeId);
@@ -323,7 +323,7 @@ public class AuthenticationService {
     }
     
     /**
-     * 获取节点信任级别
+     * Get a node’s trust level
      */
     public int getNodeTrustLevel(String nodeId) {
         TrustedNode node = trustedNodes.get(nodeId);
@@ -331,51 +331,51 @@ public class AuthenticationService {
     }
     
     /**
-     * 获取可信节点信息
+     * Get trusted-node info
      */
     public TrustedNode getTrustedNode(String nodeId) {
         return trustedNodes.get(nodeId);
     }
     
     /**
-     * 获取所有可信节点
+     * Get all trusted nodes
      */
     public Map<String, TrustedNode> getAllTrustedNodes() {
         return new ConcurrentHashMap<>(trustedNodes);
     }
     
     /**
-     * 移除节点
+     * Remove a node
      */
     public boolean removeNode(String nodeId) {
         TrustedNode removed = trustedNodes.remove(nodeId);
         if (removed != null) {
-            System.out.println("[身份验证] 移除节点: " + nodeId);
+            System.out.println("[Auth] Removed node: " + nodeId);
             return true;
         }
         return false;
     }
     
     /**
-     * 手动设置节点信任级别
+     * Manually set a node’s trust level
      */
     public boolean setNodeTrustLevel(String nodeId, int trustLevel) {
         TrustedNode node = trustedNodes.get(nodeId);
         if (node != null) {
             node.setTrustLevel(trustLevel);
-            System.out.println("[身份验证] 设置节点信任级别: " + nodeId + " -> " + trustLevel);
+            System.out.println("[Auth] Set node trust level: " + nodeId + " -> " + trustLevel);
             return true;
         }
         return false;
     }
     
     /**
-     * 清理过期的挑战
+     * Clean up expired challenges
      */
     public void cleanupExpiredChallenges() {
         activeChallenges.entrySet().removeIf(entry -> {
             if (entry.getValue().isExpired()) {
-                System.out.println("[身份验证] 清理过期挑战: " + entry.getKey().substring(0, 8) + "...");
+                System.out.println("[Auth] Cleaning expired challenge: " + entry.getKey().substring(0, 8) + "...");
                 return true;
             }
             return false;
@@ -383,7 +383,7 @@ public class AuthenticationService {
     }
     
     /**
-     * 获取身份验证统计信息
+     * Get authentication statistics
      */
     public String getAuthenticationStats() {
         int totalNodes = trustedNodes.size();
@@ -391,12 +391,12 @@ public class AuthenticationService {
         int trustedNodesCount = (int) this.trustedNodes.values().stream().filter(node -> node.getTrustLevel() >= 50).count();
         int activeChallenges = this.activeChallenges.size();
         
-        return String.format("节点统计: 总计=%d, 已验证=%d, 可信=%d, 活跃挑战=%d", 
+        return String.format("Node stats: total=%d, verified=%d, trusted=%d, active challenges=%d", 
             totalNodes, verifiedNodes, trustedNodesCount, activeChallenges);
     }
     
     /**
-     * 创建节点身份证书（简化版）
+     * Create a node certificate (simplified)
      */
     public String createNodeCertificate() {
         try {
@@ -410,13 +410,13 @@ public class AuthenticationService {
             return certificateData + ":" + signature;
             
         } catch (Exception e) {
-            System.err.println("[身份验证] 创建节点证书失败: " + e.getMessage());
+            System.err.println("[Auth] Failed to create node certificate: " + e.getMessage());
             return null;
         }
     }
     
     /**
-     * 验证节点身份证书
+     * Verify a node certificate
      */
     public boolean verifyCertificate(String certificate) {
         try {
@@ -432,17 +432,17 @@ public class AuthenticationService {
             
             String certificateData = String.join(":", nodeId, publicKeyString, timestamp);
             
-            // 验证时间戳（证书有效期1年）
+            // Validate timestamp (certificate valid for 1 year)
             long certTime = Long.parseLong(timestamp);
             long currentTime = System.currentTimeMillis();
             if (currentTime - certTime > 365L * 24 * 60 * 60 * 1000) {
-                return false; // 证书过期
+                return false; // Certificate expired
             }
             
             return verifyMessageSignature(certificateData, signature, nodeId);
             
         } catch (Exception e) {
-            System.err.println("[身份验证] 验证证书失败: " + e.getMessage());
+            System.err.println("[Auth] Failed to verify certificate: " + e.getMessage());
             return false;
         }
     }

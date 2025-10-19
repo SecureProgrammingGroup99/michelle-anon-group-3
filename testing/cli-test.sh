@@ -8,7 +8,7 @@ echo
 echo "Current directory: $(pwd)"
 echo
 
-# 检查classes目录
+# Check classes directory
 if [ ! -f "../target/classes/com/group7/chat/Main.class" ]; then
     echo "ERROR: Main.class not found!"
     echo "Expected: ../target/classes/com/group7/chat/Main.class"
@@ -22,7 +22,7 @@ fi
 echo "Main.class found: ../target/classes/com/group7/chat/Main.class"
 echo
 
-# 检查Java
+# Check Java
 if ! command -v java &> /dev/null; then
     echo "ERROR: Java not found!"
     echo "Please install Java"
@@ -34,7 +34,7 @@ fi
 echo "Java is available."
 echo
 
-# 询问要启动多少个CLI节点
+# Ask how many CLI nodes to start
 echo "How many CLI nodes do you want to start?"
 echo "1. Single node (port 8080)"
 echo "2. Two nodes (ports 8080, 8081)"
@@ -114,11 +114,11 @@ echo
 echo "Each node runs in a separate terminal window."
 echo "In each window, you can use these commands:"
 echo
-echo "  send Hello!           - Send group message"
+echo "  send Hello!            - Send a group message"
 echo "  connect localhost:8080 - Connect to another node"
-echo "  status                - Show connection status"
-echo "  list                  - List connected peers"
-echo "  quit                  - Exit the node"
+echo "  status                 - Show connection status"
+echo "  list                   - List connected peers"
+echo "  quit                   - Exit the node"
 echo
 echo "Example test:"
 echo "1. In Node 2 window, type: send Hello from Node 2!"

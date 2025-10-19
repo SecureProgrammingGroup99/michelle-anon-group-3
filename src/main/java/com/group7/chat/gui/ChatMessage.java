@@ -4,14 +4,14 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * 聊天消息的GUI数据模型
+ * The GUI data model of chat messages
  */
 public class ChatMessage {
     
     public enum MessageType {
-        SENT,       // 自己发送的消息
-        RECEIVED,   // 接收到的消息
-        SYSTEM      // 系统消息
+        SENT,       // Messages sent by the local user
+        RECEIVED,   // Messages received from other peers
+        SYSTEM      // System messages (e.g., connection status)
     }
     
     private final String senderId;

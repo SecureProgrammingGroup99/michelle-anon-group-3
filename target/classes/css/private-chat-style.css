@@ -2,18 +2,19 @@
 .private-chat-window {
     -fx-font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
     -fx-font-size: 14px;
-    -fx-background-color: #f8f9fa;
+    -fx-background-color: #25272A;
 }
 
 /* 顶部状态栏 */
 .top-bar {
-    -fx-background-color: #3498db;
-    -fx-border-color: #2980b9;
-    -fx-border-width: 0 0 2 0;
+    -fx-background-color: #17181A;
+    -fx-border-color: #253437;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 10px 15px;
 }
 
 .chat-title {
-    -fx-text-fill: white;
+    -fx-text-fill: #E5E7ED;
     -fx-font-weight: bold;
     -fx-font-size: 16px;
 }
@@ -35,21 +36,23 @@
 }
 
 .top-file-button {
-    -fx-background-color: #9b59b6;
+    -fx-background-color: #3498db;
     -fx-text-fill: white;
     -fx-background-radius: 15;
     -fx-border-radius: 15;
     -fx-font-size: 12px;
     -fx-padding: 5 15 5 15;
+    -fx-cursor: hand;
 }
 
 .top-file-button:hover {
-    -fx-background-color: #8e44ad;
+    -fx-background-color: #2980b9;
 }
 
 /* 私聊消息列表 */
 .private-message-list {
-    -fx-background-color: white;
+    -fx-background-color: #25272A;
+    -fx-text-fill: #F5F5F5;
     -fx-border-color: transparent;
     -fx-padding: 10;
 }
@@ -68,7 +71,7 @@
     -fx-background-color: transparent;
 }
 
-/* 消息气泡样式 - 私聊专用 */
+/* 发送的消息气泡 - 蓝色背景白色文字 */
 .private-sent-message {
     -fx-background-color: #3498db;
     -fx-background-radius: 18;
@@ -77,14 +80,41 @@
     -fx-padding: 8 12 8 12;
 }
 
+.private-sent-message .content-label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.private-sent-message .time-label {
+    -fx-text-fill: #FEFDFF;
+    -fx-font-size: 11px;
+}
+
+/* 接收的消息气泡 */
 .private-received-message {
-    -fx-background-color: #ecf0f1;
+    -fx-background-color: #2c3e50;
     -fx-background-radius: 18;
-    -fx-border-color: #bdc3c7;
+    -fx-border-color: #34495e;
     -fx-border-width: 1;
     -fx-border-radius: 18;
     -fx-max-width: 350;
     -fx-padding: 8 12 8 12;
+}
+
+.private-received-message .sender-label {
+    -fx-text-fill: #3498db;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+
+.private-received-message .content-label {
+    -fx-text-fill: #E5E7ED;
+    -fx-font-weight: bold;
+}
+
+.private-received-message .time-label {
+    -fx-text-fill: #bdc3c7;
+    -fx-font-size: 11px;
 }
 
 .private-system-message {
@@ -98,29 +128,79 @@
     -fx-font-size: 12px;
 }
 
+.private-system-message .content-label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.private-system-message .time-label {
+    -fx-text-fill: #fdeaa7;
+    -fx-font-size: 11px;
+}
+
 /* 输入区域 */
 .input-area {
-    -fx-background-color: white;
-    -fx-border-color: #e1e8ed;
-    -fx-border-width: 2 0 0 0;
+    -fx-background-color: #25272A;
+    -fx-border-color: #253437;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 10px;
 }
 
 .message-input {
-    -fx-background-color: #f8f9fa;
-    -fx-border-color: #e1e8ed;
+    -fx-background-color: #D7D7D7;
+    -fx-border-color: #D7D7D7;
     -fx-border-radius: 20;
     -fx-background-radius: 20;
     -fx-padding: 10;
     -fx-font-size: 14px;
+    -fx-pref-row-count: 3;
+    -fx-min-height: 80px;
 }
 
 .message-input:focused {
-    -fx-border-color: #3498db;
+    -fx-border-color: #D7D7D7;
     -fx-border-width: 2;
 }
 
 .message-input .content {
+    -fx-background-color: #D7D7D7;
+}
+
+/* 工具栏样式 */
+.input-toolbar {
+    -fx-background-color: #363636;
+    -fx-border-color: transparent;
+    -fx-padding: 5px 0px 0px 0px;
+    -fx-spacing: 8px;
+}
+
+/* 表情按钮和文件按钮样式 */
+.private-emoji-button, .private-file-button {
     -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+    -fx-font-size: 16px;
+    -fx-padding: 6px;
+    -fx-min-width: 32px;
+    -fx-min-height: 32px;
+    -fx-pref-width: 32px;
+    -fx-pref-height: 32px;
+    -fx-max-width: 32px;
+    -fx-max-height: 32px;
+    -fx-background-radius: 4px;
+    -fx-border-radius: 4px;
+    -fx-cursor: hand;
+}
+
+.private-emoji-button:hover, .private-file-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.1);
+    -fx-border-color: rgba(255, 255, 255, 0.2);
+}
+
+.private-emoji-button:pressed, .private-file-button:pressed {
+    -fx-background-color: rgba(255, 255, 255, 0.15);
+    -fx-border-color: rgba(255, 255, 255, 0.25);
 }
 
 /* 按钮样式 */
@@ -165,8 +245,6 @@
     -fx-background-color: #7d3c98;
 }
 
-
-
 /* 滚动条样式 */
 .scroll-bar {
     -fx-background-color: transparent;
@@ -183,4 +261,38 @@
 
 .scroll-bar .thumb:hover {
     -fx-background-color: #95a5a6;
+}
+
+/* 表情弹窗样式 - 与主窗口保持一致 */
+.private-emoji-popup-panel {
+    -fx-background-color: #D7D7D7;
+    -fx-border-color: #D7D7D7;
+    -fx-border-width: 1px;
+    -fx-border-radius: 20px;
+    -fx-background-radius: 20px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.15), 12, 0, 0, 4);
+    -fx-pref-width: 380px;
+    -fx-pref-height: 240px;
+    -fx-min-width: 380px;
+    -fx-min-height: 240px;
+    -fx-max-width: 380px;
+    -fx-max-height: 240px;
+    -fx-padding: 0;
+}
+/* 系统消息样式 */
+.system-message {
+    -fx-text-fill: #FEFDFF;
+    -fx-font-weight: bold;
+    -fx-font-style: italic;
+    -fx-alignment: center;
+    -fx-background-color: rgba(243, 156, 18, 0.8);
+    -fx-background-radius: 15;
+    -fx-padding: 8 15 8 15;
+    -fx-max-width: Infinity;
+}
+
+.system-message .label {
+    -fx-text-fill: #FEFDFF;
+    -fx-font-weight: bold;
+    -fx-font-style: italic;
 }

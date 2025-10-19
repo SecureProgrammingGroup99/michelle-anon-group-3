@@ -4,16 +4,16 @@ import java.io.*;
 import java.net.Socket;
 
 /**
- * 表示与一个对等节点的连接
+ * Represents a connection to a peer node.
  */
 public class PeerConnection {
     private final Socket socket;
     private final BufferedReader reader;
     private final PrintWriter writer;
     private String address;
-    private final boolean inbound; // true表示入站连接，false表示出站连接
-    private long lastActivity; // 最后活跃时间
-    private String remoteNodeId; // 存储远程节点的ID
+    private final boolean inbound; // true = inbound connection, false = outbound connection
+    private long lastActivity; // Last activity timestamp
+    private String remoteNodeId; // Remote node's ID
     
     public PeerConnection(Socket socket, String address, boolean inbound) throws IOException {
         this.socket = socket;
@@ -25,21 +25,21 @@ public class PeerConnection {
     }
     
     /**
-     * 发送消息到对等节点
+     * Send a message to the peer.
      */
     public void sendMessage(String message) {
         writer.println(message);
     }
     
     /**
-     * 从对等节点读取消息
+     * Read a message from the peer.
      */
     public String readMessage() throws IOException {
         return reader.readLine();
     }
     
     /**
-     * 关闭连接
+     * Close the connection.
      */
     public void close() {
         try {
@@ -52,67 +52,67 @@ public class PeerConnection {
     }
     
     /**
-     * 获取连接地址
+     * Get the connection address.
      */
     public String getAddress() {
         return address;
     }
     
     /**
-     * 设置连接地址
+     * Set the connection address.
      */
     public void setAddress(String address) {
         this.address = address;
     }
     
     /**
-     * 检查是否为入站连接
+     * Check whether this is an inbound connection.
      */
     public boolean isInbound() {
         return inbound;
     }
     
     /**
-     * 获取底层Socket对象
+     * Get the underlying Socket.
      */
     public Socket getSocket() {
         return socket;
     }
     
     /**
-     * 检查连接是否仍然活跃
+     * Check whether the connection is still active.
      */
     public boolean isConnected() {
         return socket != null && socket.isConnected() && !socket.isClosed();
     }
     
     /**
-     * 更新最后活跃时间
+     * Update the last activity timestamp.
      */
     public void updateLastActivity() {
         this.lastActivity = System.currentTimeMillis();
     }
     
     /**
-     * 获取最后活跃时间
+     * Get the last activity timestamp.
      */
     public long getLastActivity() {
         return lastActivity;
     }
     
     /**
-     * 检查连接是否超时
+     * Check whether the connection has timed out.
      */
     public boolean isTimeout(long timeoutMs) {
         return System.currentTimeMillis() - lastActivity > timeoutMs;
     }
     
     /**
-     * 获取远程地址
+     * Get the remote address.
      */
     public String getRemoteAddress() {
         String remoteAddr = socket.getRemoteSocketAddress().toString();
-        // 移除前缀斜杠，如 "/127.0.0.1:8080" -> "127.0.0.1:8080"
+        // Remove leading slash, e.g., "/127.0.0.1:8080" -> "127.0.0.1:8080"
         if (remoteAddr.startsWith("/")) {
             remoteAddr = remoteAddr.substring(1);
         }
@@ -120,14 +120,14 @@ public class PeerConnection {
     }
     
     /**
-     * 设置远程节点ID
+     * Set the remote node ID.
      */
     public void setRemoteNodeId(String nodeId) {
         this.remoteNodeId = nodeId;
     }
     
     /**
-     * 获取远程节点ID
+     * Get the remote node ID.
      */
     public String getRemoteNodeId() {
         return remoteNodeId;

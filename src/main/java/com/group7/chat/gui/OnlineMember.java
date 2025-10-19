@@ -4,7 +4,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 
 /**
- * 在线成员数据模型
+ * A data model for online members in the chat application
  */
 public class OnlineMember {
     private final StringProperty nodeId;
@@ -19,7 +19,7 @@ public class OnlineMember {
         this.status = new SimpleStringProperty("在线");
         this.lastSeen = System.currentTimeMillis();
         
-        // 从地址中提取端口号作为显示名称
+        // Extract the port number from the address as the display name
         this.displayName = new SimpleStringProperty(extractDisplayName(address));
     }
     
@@ -39,7 +39,7 @@ public class OnlineMember {
         return "Unknown";
     }
     
-    // NodeId 属性
+    // NodeId property
     public StringProperty nodeIdProperty() {
         return nodeId;
     }
@@ -52,7 +52,7 @@ public class OnlineMember {
         this.nodeId.set(nodeId);
     }
     
-    // Address 属性
+    // Address property
     public StringProperty addressProperty() {
         return address;
     }
@@ -65,7 +65,7 @@ public class OnlineMember {
         this.address.set(address);
     }
     
-    // Status 属性
+    // Status property
     public StringProperty statusProperty() {
         return status;
     }
@@ -78,7 +78,7 @@ public class OnlineMember {
         this.status.set(status);
     }
     
-    // DisplayName 属性
+    // DisplayName property
     public StringProperty displayNameProperty() {
         return displayName;
     }

@@ -11,7 +11,7 @@ import javafx.scene.layout.VBox;
 
 
 /**
- * 自定义的消息列表单元格，用于显示聊天消息
+ * A custom list cell for displaying chat messages in the message list
  */
 public class MessageListCell extends ListCell<ChatMessage> {
     
@@ -35,7 +35,7 @@ public class MessageListCell extends ListCell<ChatMessage> {
         timeLabel = new Label();
         spacer = new Region();
         
-        // 设置标签属性
+        // Set the label attributes
         contentLabel.setWrapText(true);
         contentLabel.setMaxWidth(400);
         
@@ -45,12 +45,12 @@ public class MessageListCell extends ListCell<ChatMessage> {
     }
     
     private void setupLayout() {
-        // 设置消息框布局
+        // Set the layout of the message box
         messageBox.getChildren().addAll(senderLabel, contentLabel, timeLabel);
         messageBox.setSpacing(2);
         messageBox.setPadding(new Insets(8, 12, 8, 12));
         
-        // 设置容器布局
+        // Set the layout of the container
         container.getChildren().addAll(spacer, messageBox);
         container.setSpacing(10);
         container.setPadding(new Insets(5, 10, 5, 10));
@@ -67,12 +67,12 @@ public class MessageListCell extends ListCell<ChatMessage> {
             return;
         }
         
-        // 更新消息内容
+        // Update the message content
         senderLabel.setText(message.getSenderId());
         contentLabel.setText(message.getContent());
         timeLabel.setText(message.getFormattedTime());
         
-        // 根据消息类型设置样式和对齐方式
+        // Set the style and alignment based on the message type
         messageBox.getStyleClass().clear();
         container.getChildren().clear();
         

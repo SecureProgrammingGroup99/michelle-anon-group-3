@@ -1,42 +1,42 @@
 package com.group7.chat;
 
 /**
- * 消息监听器接口，用于GUI与网络层的通信
+ * Message listener interface, used for communication between GUI and network layer.
  */
 public interface MessageListener {
     
     /**
-     * 当收到群聊消息时调用
+     * Called when a group chat message is received.
      */
     void onChatMessageReceived(String senderId, String content);
     
     /**
-     * 当收到私聊消息时调用
+     * Called when a private chat message is received.
      */
     void onPrivateChatMessageReceived(String senderId, String content);
     
     /**
-     * 当收到文件传输请求时调用
+     * Called when a file transfer request is received.
      */
     void onFileTransferRequest(String senderId, String fileName, long fileSize);
     
     /**
-     * 当节点连接状态改变时调用
+     * Called when the connection status of a node changes.
      */
     void onConnectionStatusChanged(int connectionCount);
     
     /**
-     * 当收到系统消息时调用
+     * Called when a system message is received.
      */
     void onSystemMessage(String message);
     
     /**
-     * 当新成员加入时调用
+     * Called when a new member joins.
      */
     void onMemberJoined(String nodeId, String address);
     
     /**
-     * 当成员离开时调用
+     * Called when a member leaves.
      */
     void onMemberLeft(String nodeId);
 }

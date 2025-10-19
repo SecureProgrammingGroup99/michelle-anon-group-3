@@ -98,10 +98,7 @@
 
 /* 左侧成员面板 */
 .member-panel {
-<<<<<<< HEAD
 	-fx-text-fill: #ABE7ED;
-=======
->>>>>>> c9a5260c7e355e514c12c5783190726249a101bf
     -fx-background-color: #25272A;
     -fx-border-color: #bdc3c7;
     -fx-border-width: 0 1 0 0;
@@ -126,13 +123,13 @@
 
 /* 成员列表样式 */
 .member-list {
-	-fx-text-fill: #ABE7ED;
+	-fx-text-fill: #E5E7ED;
     -fx-background-color: transparent;
     -fx-border-color: transparent;
 }
 
 .member-list .list-cell {
-	-fx-text-fill: #ABE7ED;
+	-fx-text-fill: #E5E7ED;
     -fx-background-color: transparent;
     -fx-border-color: transparent;
     -fx-padding: 8 10 8 10;
@@ -140,6 +137,7 @@
 }
 
 .member-list .list-cell:hover {
+	-fx-text-fill: black;
     -fx-background-color: #d5dbdb;
 }
 
