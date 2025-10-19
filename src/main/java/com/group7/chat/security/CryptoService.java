@@ -15,7 +15,7 @@ public class CryptoService {
     private static final String AES_TRANSFORMATION = "AES/GCM/NoPadding";
     private static final String SIGNATURE_ALGORITHM = "SHA256withRSA";
     /*
-     * FEEDBACK: SECURITY RISKS: Non-compliant Signature Algorithm
+     FEEDBACK: SECURITY RISKS: Non-compliant Signature Algorithm
      - The group seems to be using "SHA256withRSA" for digital signatures.
      - SOCP requires the use of RSASSA-PSS with SHA-256 for RSA signatures to enhance security.
      - "SHA256withRSA" is the old PKCS#1 v1.5 scheme, which is less secure than RSASSA-PSS.

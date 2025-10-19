@@ -94,7 +94,6 @@ public class SecurityManager {
                 }
                 /*
                  FEEDBACK: SECURITY RISK: Unverified/Unauthenticated Messages Accepted 
-                 QUESTION?
                  - Note: the group has already labelled this as a vulnerability in the code.
                  - Explanation: In strict mode, the system is supposed to reject all unencrypted messages to ensure security.
                  - However, the current implementation allows HELLO and PING messages to bypass this restriction.

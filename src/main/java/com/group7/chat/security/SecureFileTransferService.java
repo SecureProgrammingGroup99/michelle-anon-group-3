@@ -488,7 +488,7 @@ public class SecureFileTransferService {
                 String receivedHash = Base64.getEncoder().encodeToString(digest.digest());
                 if (!receivedHash.equals(header.fileHash)) {
                     /*
-                    * FEEDBACK: SECURITY WARNING: Integrity check only at end of transfer
+                    FEEDBACK: SECURITY WARNING: Integrity check only at end of transfer
                     - Only compares one final SHA-256 hash after the entire file is received.
                     - This means any modified or dropped chunk isn’t detected until completion.
                     - Fix: verify every FILE_CHUNK hash as it arrives, and confirm each chunk’s order and total count like in SOCP spec.
