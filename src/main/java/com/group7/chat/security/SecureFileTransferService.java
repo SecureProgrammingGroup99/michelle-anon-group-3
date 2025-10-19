@@ -15,6 +15,15 @@ import java.util.concurrent.Executors;
 /**
  * Secure File Transfer Service — provides encrypted file transfer functionality.
  */
+/*
+ FEEDBACK: SECURITY RISK: Non-standard file transfer implementation
+- This service opens raw sockets (ServerSocket + Socket) to send file bytes directly.
+- SOCP v1.3 requires FILE_START, FILE_CHUNK, and FILE_END JSON frames with per-chunk hashes.
+- This approach breaks protocol compatibility and skips chunk-level integrity checks.
+- Fix: follow the SOCP file transfer spec: send FILE_START (manifest), FILE_CHUNK (base64 chunks + hash),
+and FILE_END messages through the main JSON channel, or at least announce transfers using those frames.
+ */
+
 public class SecureFileTransferService {
     
     private final KeyManager keyManager;
@@ -121,6 +130,14 @@ public class SecureFileTransferService {
         if (running) return;
         
         serverSocket = new ServerSocket(basePort);
+        /*
+        FEEDBACK: SECURITY RISK: Opens extra unauthenticated port
+        - The service starts another listening socket for file transfers but doesn't authenticate connections.
+        - Any host can connect to this port and attempt file uploads/downloads.
+        - Fix: restrict access by using an ephemeral session token or verifying the sender’s node ID
+        through the main secured chat channel before accepting the socket.
+        */
+
         running = true;
         
         // Start server listener thread
@@ -265,6 +282,14 @@ public class SecureFileTransferService {
             
             // Validate session key
             SecretKey sessionKey = keyManager.getSessionKey(header.senderId);
+            /*
+            FEEDBACK: SECURITY RISK: No authentication for sender before file transfer
+            - The receiver trusts the header data and only checks if a session key exists.
+            - There’s no verification that the connecting socket really belongs to that sender.
+            - Fix: require a signed FILE_START message or perform a signature check using the sender’s public key
+            before receiving any file data.
+            */
+
             if (sessionKey == null) {
                 out.writeUTF("ERROR:No session key");
                 return;
@@ -404,7 +429,12 @@ public class SecureFileTransferService {
                     progress, totalSent, session.getFileSize());
             }
         }
-        
+        /*
+        FEEDBACK: SECURITY WARNING: No per-chunk integrity verification
+        - Chunks are encrypted and sent but not hashed individually.
+        - Only a final hash is checked at the end, so corruption in the middle could go unnoticed until completion.
+        - Fix: include a SHA-256 hash for each chunk and verify it on the receiver side as defined in the SOCP FILE_CHUNK format.
+        */
         return totalSent;
     }
     
@@ -457,6 +487,13 @@ public class SecureFileTransferService {
                 // Verify file integrity
                 String receivedHash = Base64.getEncoder().encodeToString(digest.digest());
                 if (!receivedHash.equals(header.fileHash)) {
+                    /*
+                    * FEEDBACK: SECURITY WARNING: Integrity check only at end of transfer
+                    - Only compares one final SHA-256 hash after the entire file is received.
+                    - This means any modified or dropped chunk isn’t detected until completion.
+                    - Fix: verify every FILE_CHUNK hash as it arrives, and confirm each chunk’s order and total count like in SOCP spec.
+                    */
+
                     Files.deleteIfExists(savePath); // delete corrupted file
                     return new TransferResult(false, "File hash verification failed", totalReceived, 
                         System.currentTimeMillis() - session.getStartTime());
@@ -509,6 +546,14 @@ public class SecureFileTransferService {
         // This needs to integrate with the existing node address resolution system
         // Temporarily return localhost for testing
         return "localhost:8080"; // needs real implementation
+        /*
+        FEEDBACK: SECURITY RISK: Hardcoded and unverified node address
+        - This method just returns "localhost:8080" instead of resolving the real node location.
+        - This breaks communication with other peers and is not secure because it ignores the routing table.
+        - Fix: integrate proper node address lookup and verify that the resolved address actually matches
+        the node's identity before connecting.
+        */
+
     }
     
     /**

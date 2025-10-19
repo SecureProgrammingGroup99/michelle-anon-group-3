@@ -28,6 +28,14 @@ public class Node {
     private final int port;
     private final BigInteger nodeId;
     private ServerSocket serverSocket;
+    /*
+    FEEDBACK: SECURITY RISK: Uses raw TCP ServerSocket instead of WebSocket
+    - The node listens with ServerSocket and connects with Socket (see PeerConnection).
+    - SOCP requires WebSocket transport, not plain TCP.
+    - Without WebSockets, messages rely on newline splitting, which is unsafe and non-compliant.
+    - Also no TLS encryption here, meaning network data isn't protected in transit.
+    - Fix: replace ServerSocket/Socket with a WebSocket server & client implementation that sends one JSON per frame.
+    */
     private boolean running = false;
 
     // --- Kademlia routing table ---
