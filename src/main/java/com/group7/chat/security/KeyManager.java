@@ -21,6 +21,13 @@ public class KeyManager {
     private static final String RSA_ALGORITHM = "RSA";
     private static final String AES_ALGORITHM = "AES";
     private static final int RSA_KEY_SIZE = 2048;
+    /*
+     FEEDBACK: SECURITY RISK: SHORT RSA KEY SIZE
+     - The server generates 2048-bit RSA keys instead of 4096-bit, violating SOCP
+     - Using shorter keys undermines security by making encryption easier to break over time.
+     - Recommendation: Increase key size to 4096 bits. 
+     - For example, set the RSA key generator to 4096 and update any key checks to require 4096-bit keys.
+    */
     private static final int AES_KEY_SIZE = 256;
     
     private static final String KEYS_DIR = "keys";
@@ -79,6 +86,15 @@ public class KeyManager {
             Path keysDir = Paths.get(KEYS_DIR);
             Path privateKeyPath = keysDir.resolve(PRIVATE_KEY_FILE);
             Path publicKeyPath = keysDir.resolve(PUBLIC_KEY_FILE);
+            /*
+            FEEDBACK: SECURITY RISKS: STORING PRIVATE KEYS IN THE SOURCE CODE
+            - The code loads and uses a static RSA key pair from the keys/ directory if present, and the project includes a default private key.
+            - This means all instances "could" share the same known key.
+            - An attacker who obtains this key (the default private_key.pem) can impersonate the server or decrypt traffic, defeating the encryption. It’s a built-in backdoor.
+            - Fix: Do not ship or reuse a fixed private key. Do not include private keys in source.
+            - Generate a fresh key pair for each deployment (as the code does if no file exists) 
+            - If a default is needed for testing, ensure it’s removed or regenerated in production. 
+            */
             
             if (!Files.exists(privateKeyPath) || !Files.exists(publicKeyPath)) {
                 return false;

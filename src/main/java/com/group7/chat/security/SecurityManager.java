@@ -87,10 +87,20 @@ public class SecurityManager {
                 // Non-secure message handling
                 // Vulnerability 1: strict-mode bypass condition —
                 // allow HELLO and PING even in strict mode.
+
                 if (strictMode && message.getType() != Message.Type.HELLO && message.getType() != Message.Type.PING) {
                     System.err.println("[SecurityManager] Rejecting unencrypted message in strict mode: " + senderNodeId);
                     return null;
                 }
+                /*
+                 FEEDBACK: SECURITY RISK: Unverified/Unauthenticated Messages Accepted 
+                 - Note: the group has already labelled this as a vulnerability in the code.
+                 - Explanation: In strict mode, the system is supposed to reject all unencrypted messages to ensure security.
+                 - However, the current implementation allows HELLO and PING messages to bypass this restriction.
+                 - This creates a potential attack risk where an attacker could exploit these message types to interact with the system without proper encryption or authentication.
+                 - Fix: remove this bypass so that strict mode truly blocks all plaintext messages. 
+                 - Also ensure that all incoming messages (even HELLO/PING) are verified or authenticated before processing.
+                 */
                 
                 // Verify sender identity (if known)
                 if (authenticationService.isNodeVerified(senderNodeId)) {
@@ -141,6 +151,15 @@ public class SecurityManager {
             if (signature != null) {
                 // Embed signature into the message
                 return serializedMessage + "|SIG:" + signature;
+                /*
+                FEEDBACK: SECURITY RISK: Non-standard message signing format
+                - The code adds "|SIG:" at the end of the serialized string.
+                - SOCP messages must include a "sig" field at the top level of the JSON.
+                - Mixing the signature into the message text breaks the JSON format and makes 
+                verification unreliable.
+                - Fix: add a proper "sig" field in the JSON object and sign only the canonical 
+                payload.
+                */
             }
             
             return serializedMessage;
@@ -248,6 +267,13 @@ public class SecurityManager {
                     
                     // Create a temporary message for verification
                     Message tempMessage = new Message(message.getType(), message.getSenderId(), originalContent, message.getTargetId());
+                    /*
+                    FEEDBACK: SECURITY RISK: Flawed message signature verification
+                    - Here a new Message object is created to re-verify the signature.
+                    - This re-serialization changes fields like timestamp, id, or JSON order, so it’s not the exact same bytes that were signed.
+                    - Digital signatures are byte-exact, so this approach can cause false results or even miss tampered data.
+                    - Fix: separate into steps (1) verify the original raw JSON bytes and (2) verify the "sig" field directly. Do not rebuild a new Message object, as signatures must be checked on exact original bytes.
+                    */
                     String messageToVerify = tempMessage.serialize();
                     
                     return authenticationService.verifyMessageSignature(messageToVerify, signature, senderNodeId);
@@ -255,6 +281,12 @@ public class SecurityManager {
             }
             
             return true; // Messages without signatures pass by default
+            /*
+            FEEDBACK: SECURITY RISK: Unsigned messages automatically trusted
+            - Messages without any signature are accepted as valid.
+            - This defeats message authenticity checks since anyone can send unsigned data.
+            - Fix: if security is enabled, reject or flag any message missing a valid signature.
+            */
             
         } catch (Exception e) {
             System.err.println("[SecurityManager] Failed to verify message integrity: " + e.getMessage());
@@ -349,6 +381,12 @@ public class SecurityManager {
             System.out.println("Private-key fingerprint: " + keyManager.getPrivateKeyFingerprint());
             
             // Dangerous: printing session key info
+            /*
+            FEEDBACK: SECURITY RISK: Sensitive information leakage
+            - The debug output prints session key hashes and even full key data for some nodes.
+            - Exposing cryptographic keys in logs is very risky and can let attackers steal them.
+            - Fix: remove or mask these details, and never print private or session keys to the console.
+            */
             var sessionKeys = keyManager.getAllSessionKeys();
             for (var entry : sessionKeys.entrySet()) {
                 String nodeId = entry.getKey();

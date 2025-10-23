@@ -153,6 +153,14 @@ public class KeyExchangeProtocol {
         
         // Vulnerability 3: under certain conditions, skip node-ID verification
         // If the challenge starts with "DEBUG_", skip the check (legacy debug-mode behavior)
+        /*
+        FEEDBACK: SEVERE SECURITY RISK: Node ID verification bypass
+        - The code skips node-ID verification when the challenge starts with "DEBUG_".
+        - This creates a backdoor where anyone can impersonate another node by sending a fake HELLO with "DEBUG_".
+        - This completely breaks authentication and lets attackers join the network as trusted nodes.
+        - Fix: remove all debug-mode exceptions. Always verify that the remoteNodeId matches the fingerprint of the received public key.
+        - For testing, use a separate config flag, not a bypass inside live verification logic.
+        */
         if (!challenge.startsWith("DEBUG_") && !expectedNodeId.equals(remoteNodeId)) {
             System.err.println("[Key Exchange] Node ID verification failed");
             return null;

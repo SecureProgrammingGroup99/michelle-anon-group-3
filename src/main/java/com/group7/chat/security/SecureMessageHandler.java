@@ -98,6 +98,15 @@ public class SecureMessageHandler {
         
         // Encrypt the message content with AES
         CryptoService.EncryptionResult encryptionResult = cryptoService.encryptWithAES(fullContent, sessionKey);
+        /*
+        FEEDBACK: SECURITY RISK: Non-compliant encryption method
+        - This method uses AES-GCM with session keys for message encryption.
+        - SOCP v1.3 changed to RSA-only (RSA-4096 OAEP) for end-to-end encryption.
+        - Using AES here breaks protocol compatibility and adds unnecessary key exchange logic.
+        - Fix: replace AES with direct RSA-4096 OAEP encryption of the message content,
+        or at least document this as a deviation and ensure the AES setup follows SOCP security rules.
+        */
+
         String encryptedContent = encryptionResult.toBase64String();
         
         // Create a digital signature

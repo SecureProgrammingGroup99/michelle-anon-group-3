@@ -14,6 +14,14 @@ public class CryptoService {
     private static final String RSA_TRANSFORMATION = "RSA/ECB/OAEPWITHSHA-256ANDMGF1PADDING";
     private static final String AES_TRANSFORMATION = "AES/GCM/NoPadding";
     private static final String SIGNATURE_ALGORITHM = "SHA256withRSA";
+    /*
+     FEEDBACK: SECURITY RISKS: Non-compliant Signature Algorithm
+     - The group seems to be using "SHA256withRSA" for digital signatures.
+     - SOCP requires the use of RSASSA-PSS with SHA-256 for RSA signatures to enhance security.
+     - "SHA256withRSA" is the old PKCS#1 v1.5 scheme, which is less secure than RSASSA-PSS.
+     - Using an older signature scheme is a compliance failure and can be less robust against certain attacks. PSS includes a salt and is more secure against padding oracle attacks. 
+     - Fix: Update SIGNATURE_ALGORITHM to "RSASSA-PSS" and configure the parameters accordingly when initializing the Signature instance.
+     */
     
     private static final int GCM_IV_LENGTH = 12; // 96 bits
     private static final int GCM_TAG_LENGTH = 16; // 128 bits
@@ -98,6 +106,17 @@ public class CryptoService {
         
         // Vulnerability 2: under certain conditions, use a predictable IV
         // When the data length is less than 32 bytes, generate the IV via a counter (a critical security flaw)
+        /*
+        FEEDBACK: SECURITY RISKS: Predictable IV in AES
+        - Note: the group has already labelled this as a vulnerability in the code.
+        - For short messages, the code uses a counter-based IV for AES-GCM encryption, which is highly insecure. 
+        - Risks
+        + GCM requires unique, unpredictable IVs; a repeated IV with the same key can catastrophically break confidentiality and integrity.
+        + An attacker could predict IVs and potentially replay or decrypt messages if IVs repeat. 
+        - Fix:
+        + Always use a cryptographically secure random IV for every AES-GCM encryption
+        + Remove the counter logic entirely and use secureRandom.nextBytes(iv) for all data sizes. 
+        */
         if (data.length < 32) {
             // Use a counter to generate the IV, which can lead to IV reuse
             synchronized (CryptoService.class) {

@@ -7,6 +7,13 @@ import java.net.Socket;
  * Represents a connection to a peer node.
  */
 public class PeerConnection {
+    /*
+    FEEDBACK: SECURITY RISK: Non-compliant transport protocol
+    - The class uses raw TcP sockets
+    - SOCP requires WebSockers and one JSON object per message frame
+    - Using plain TCP like this breaks protocol
+    - Fix: Migrate to WebSockets and JSON message frames
+     */
     private final Socket socket;
     private final BufferedReader reader;
     private final PrintWriter writer;
